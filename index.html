@@ -851,6 +851,27 @@ function drain(){
   setTimeout(function(){ SENDING = false; drain(); }, 700);
 }
 function trackOnce(name){ if(name === 'statement-made' && !SELFTEST) shareUse(); if(ONCE[name]) return; ONCE[name] = 1; track(name); }
+/* ---------- unified funnel (marketing/FUNNEL_STANDARD.md, 12-06): the same u-* names in every tool, sent on top of the events above ----------
+   u-start / u-result / u-export / u-wall / u-return: once per tab (a reload included), plus a copy tagged .mail (this tab came in on a letter
+   code csaNNN / cslNNN / csbNNNN or its -s pass-on) or .web. u-size-<tier>: listings in the co-host's own Airbnb CSV (free is one owner, so the
+   owner count says little; the listings are the size). The highest tier sent is kept in this browser; a jump sends every tier in between,
+   so u-size-X counts browsers that ever loaded a file with X listings. The sample never counts. Self-tests send only "<event>.selftest..." */
+var U_EVENTS = ['u-start', 'u-result', 'u-export', 'u-wall', 'u-return', 'u-size-1', 'u-size-2', 'u-size-3-5', 'u-size-6-10', 'u-size-11-20', 'u-size-21-50', 'u-size-51+'];
+var U_MAIL = (function(){ var v = ''; try{ v = (new URLSearchParams(location.search).get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20); }catch(e){}
+  try{ if(v) sessionStorage.setItem('cos.uvia', v); else v = sessionStorage.getItem('cos.uvia') || ''; }catch(e){} return LETTER_RE.test(v); })();
+var U_ONCE = {}, U_SIZE = -1, U_TIERS = ['1', '2', '3-5', '6-10', '11-20', '21-50', '51+'];
+function uOnce(name){ if(U_ONCE[name]) return true; U_ONCE[name] = 1; try{ var o = JSON.parse(sessionStorage.getItem('cos.u1') || '{}') || {}; if(o[name]) return true; o[name] = 1; sessionStorage.setItem('cos.u1', JSON.stringify(o)); }catch(e){} return false; }
+function trackU(name){ if(uOnce(name)) return; track(name); if(!SELFTEST) track(name + (U_MAIL ? '.mail' : '.web')); }
+function uSize(n){
+  var t = n >= 51 ? 6 : n >= 21 ? 5 : n >= 11 ? 4 : n >= 6 ? 3 : n >= 3 ? 2 : n >= 2 ? 1 : n >= 1 ? 0 : -1, had = U_SIZE;
+  try{ var k = parseInt(localStorage.getItem('cos.usize'), 10); if(k > had) had = Math.min(k, 6); }catch(e){}   // another tab may have sent it
+  if(t <= had) return;
+  U_SIZE = t; try{ localStorage.setItem('cos.usize', String(t)); }catch(e){}
+  for(var i = had + 1; i <= t; i++) trackU('u-size-' + U_TIERS[i]);
+}
+function uToday(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+/* their own data went in: their CSV, or their own settings (not while the sample is up) */
+function uEdit(){ if(DEMO) return; trackU('u-start'); try{ if(!localStorage.getItem('cos.uday')) localStorage.setItem('cos.uday', uToday()); }catch(e){} }
 
 /* ---------- state ---------- */
 function lsGet(k, d){ try{ var t = localStorage.getItem(k); return t ? JSON.parse(t) : d; }catch(e){ return d; } }
@@ -920,7 +941,7 @@ function load(text, demo){
   }
   DATA = p; MONTH = ''; MONTH = pickMonth();
   renderAll();
-  if(demo) track('sample-loaded'); else trackOnce('statement-made');
+  if(demo) track('sample-loaded'); else { trackOnce('statement-made'); uEdit(); uSize(p.listings.length); trackU('u-result'); }   // u-* after the old events (the pass-on via goes first); u-result = the owner statement from their own CSV
   return true;
 }
 /* Default month: the latest month before this one that has lines for this owner; else the latest past month; else the last. */
@@ -986,7 +1007,7 @@ function segSet(id, v){ Array.prototype.forEach.call($(id).querySelectorAll('but
 function segOn(id, key){
   $(id).addEventListener('click', function(e){
     var b = e.target.closest('button'); if(!b || b.disabled) return;
-    prof()[key] = b.getAttribute('data-v'); save(); trackOnce('tool-start'); renderAll();
+    prof()[key] = b.getAttribute('data-v'); save(); trackOnce('tool-start'); uEdit(); renderAll();
   });
 }
 function allListings(){
@@ -1190,7 +1211,7 @@ function renderLoaded(){
 function renderAll(){ renderControls(); renderLoaded(); renderPaper(); renderPro(); }
 
 /* ---------- actions ---------- */
-function used(){ if(!DEMO) trackOnce('statement-used'); }
+function used(){ if(!DEMO){ trackOnce('statement-used'); trackU('u-export'); } }
 var BATCH = false;
 function ready(p){
   if(!DATA){ say('Load the CSV or the sample first.'); return false; }
@@ -1238,7 +1259,7 @@ $('copy').onclick = function(){
 };
 function fallback(text){ var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(e){} t.remove(); }
 function proGate(why){
-  track('pro-limit');
+  track('pro-limit'); trackU('u-wall');
   say(why + ' is part of Pro (' + PRICE + ' once).');
   $('proSec').scrollIntoView({behavior: 'smooth'});
 }
@@ -1316,9 +1337,9 @@ $('profDel').onclick = function(){
   if(!confirm('Remove ' + (p.owner || 'this owner') + ' and their terms and expenses?')) return;
   S.profiles = S.profiles.filter(function(x){ return x.id !== p.id; }); S.cur = S.profiles[0].id; save(); renderAll();
 };
-$('owner').oninput = function(){ prof().owner = this.value.slice(0, 80); save(); renderPaper(); var o = $('prof').options[$('prof').selectedIndex]; if(o) o.textContent = this.value || 'Owner'; };
+$('owner').oninput = function(){ prof().owner = this.value.slice(0, 80); save(); uEdit(); renderPaper(); var o = $('prof').options[$('prof').selectedIndex]; if(o) o.textContent = this.value || 'Owner'; };
 $('biz').oninput = function(){ S.biz = this.value.slice(0, 80); save(); renderPaper(); };
-$('pct').oninput = function(){ var v = parseFloat(this.value); prof().pct = isNaN(v) ? 0 : Math.max(0, Math.min(100, v)); save(); trackOnce('tool-start'); renderPaper(); };
+$('pct').oninput = function(){ var v = parseFloat(this.value); prof().pct = isNaN(v) ? 0 : Math.max(0, Math.min(100, v)); save(); trackOnce('tool-start'); uEdit(); renderPaper(); };
 $('flat').oninput = function(){ prof().flat = Math.max(0, moneyIn(this.value)); save(); renderPaper(); };
 $('cleanIn').onchange = function(){ prof().cleanInBase = this.checked; save(); renderPaper(); };
 $('resFee').onchange = function(){ prof().resFee = this.checked; save(); renderPaper(); };
@@ -1509,6 +1530,8 @@ function readCSV(){
   var p = CS.parse(saved, REAL.order); if(p.ok){ DATA = p; CSVSEEN = tag; MONTH = pickMonth(); }
 }
 readCSV();
+/* u-return: their CSV was saved in this browser on an earlier day (before 12-06 there was no cos.uday: those browsers start counting from today) */
+if(DATA && !DEMO){ (function(){ var d = ''; try{ d = localStorage.getItem('cos.uday') || ''; if(!d) localStorage.setItem('cos.uday', uToday()); }catch(e){} if(d && d < uToday()) trackU('u-return'); })(); }
 SYNC = tabSync({key: KEY, also: [CSVKEY, PROKEY], take: function(){
   var cur = REAL.cur; REAL = clean(lsGet(KEY, null)); PRO = lsGet(PROKEY, null);
   if(REAL.profiles.some(function(p){ return p.id === cur; })) REAL.cur = cur;   // each tab keeps the owner it is showing
@@ -1531,7 +1554,7 @@ if(GC_CODE && !skip()){
   if(q.get('bought') === '1' && !isPro()) setTimeout(function(){ $('proSec').scrollIntoView(); $('proKey').focus(); }, 400);
   if(SELFTEST && q.get('fire') === 'all'){   // live check only: every event once, as '<event>.selftest'
     ['tool-start', 'csv-loaded', 'csv-error', 'sample-loaded', 'statement-made', 'statement-used', 'print', 'copy-email', 'csv-export', 'ytd', 'print-all',
-     'pro-view', 'pro-limit', 'buy-click', 'pro-unlocked', 'pro-gift', 'pro-notfound', 'share-copy'].forEach(function(n){ track(n); });
+     'pro-view', 'pro-limit', 'buy-click', 'pro-unlocked', 'pro-gift', 'pro-notfound', 'share-copy'].concat(U_EVENTS).forEach(function(n){ track(n); });
   }
 })();
 $('bShare').onclick = function(){
