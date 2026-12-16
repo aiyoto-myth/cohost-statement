@@ -330,11 +330,11 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
     </div>
     <div class="buy">
       <div class="price" id="proPrice"></div>
-      <div>one payment, yours to keep</div>
-      <a class="btn" id="buyLink" href="#" rel="noopener">Get Pro</a>
+      <div>a month. First month free, cancel any time.</div>
+      <a class="btn" id="buyLink" href="#" rel="noopener">Start your free month</a>
       <div id="proState"></div>
       <div id="proBuy">
-        <label class="lab" for="proKey">Already bought, or got a code?</label>
+        <label class="lab" for="proKey">Already paid, or got a code?</label>
         <div class="unl"><input type="text" id="proKey" placeholder="Email you paid with, or gift code" autocomplete="email"><button class="btn" id="proGo">Unlock</button></div>
         <div id="proMsg" style="margin-top:6px"></div>
       </div>
@@ -765,9 +765,9 @@ var $ = function(id){ return document.getElementById(id); };
 var SITE = 'https://samsbench.com/cohost-statement/';
 var APP_KEY = 'cohost-statement';
 var VERIFY_URL = 'https://app-bizz-api.whop.site/api/verify';
-var CHECKOUT_HOME = 'https://whop.com/checkout/ch_RtnlxMn1MprxlaK/';    // one-time, returns to SITE?bought=1#proSec
-var CHECKOUT_PLAN = 'https://whop.com/checkout/plan_kR05pTeTgH0Ia';    // same price; used with ?a=<affiliate>
-var PRICE = '$49';
+var CHECKOUT_HOME = 'https://whop.com/checkout/ch_5Bozf6QbT89i4wv/';    // 12-17 (user 12-16): first month free, then $5 a month; returns to SITE?bought=1#proSec
+var CHECKOUT_PLAN = 'https://whop.com/checkout/plan_6DoWeM45LjApK';    // same monthly plan; used with ?a=<affiliate>
+var PRICE = '$5';
 /* 11-25 (attack fix #6, user approved): gift codes are checked by app-bizz-api; their fingerprints are no longer in this
    page, so they can't be cracked offline. build.py writes them to gift_hashes.json for the server (apps/_whop-api/sync_gifts.py).
    giftAsk(h) asks the server once; GIFT keeps the old call sites working. */
@@ -917,6 +917,17 @@ var SYNC = null;
 function save(){ if(DEMO || (SYNC && !SYNC.ok())) return; var kept = lsSet(KEY, S); if(SYNC) SYNC.saved(); if(!kept && !SAVEWARN){ SAVEWARN = true; say('This browser won\'t save your settings (storage full or private mode). Use "Download settings" to keep them.'); } }
 function prof(){ for(var i = 0; i < S.profiles.length; i++) if(S.profiles[i].id === S.cur) return S.profiles[i]; return S.profiles[0]; }
 function isPro(){ return !!(PRO && (PRO.email || PRO.gift)); }
+/* 12-17 (user 12-16): Pro is now monthly, so an email unlock is re-checked once a week; a cancelled or lapsed plan stops being Pro.
+   Old one-time buyers still come back valid. A failed check (offline, server down) keeps Pro. Gift codes are not re-checked. */
+function recheckPro(){
+  if(!PRO || !PRO.email || Date.now() - (+PRO.checked || 0) < 7 * 864e5) return;
+  try{ fetch(VERIFY_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({app: APP_KEY, email: PRO.email})})
+    .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(!j || !j.ok || !PRO || !PRO.email) return;
+      if(j.valid){ PRO.checked = Date.now(); lsSet(PROKEY, PRO); }
+      else { PRO = null; try{ localStorage.removeItem(PROKEY); }catch(e){} track('pro-lapsed'); renderAll(); }
+    }).catch(function(){}); }catch(e){}
+}
 function monthOf(p, m){ var x = p.months[m]; if(!x){ x = p.months[m] = {expenses: [], income: [], exclude: {}, paid: ''}; } return x; }
 function mx(){ return monthOf(prof(), MONTH); }
 
@@ -1260,7 +1271,7 @@ $('copy').onclick = function(){
 function fallback(text){ var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); }catch(e){} t.remove(); }
 function proGate(why){
   track('pro-limit'); trackU('u-wall');
-  say(why + ' is part of Pro (' + PRICE + ' once).');
+  say(why + ' is part of Pro (first month free, then ' + PRICE + ' a month).');
   $('proSec').scrollIntoView({behavior: 'smooth'});
 }
 function iso(n){ if(n === null || n === undefined) return ''; var d = new Date(n * 86400000); return d.toISOString().slice(0, 10); }
@@ -1416,7 +1427,7 @@ function renderPro(){
     $('proState').innerHTML = '<p class="ok">Pro is on in this browser' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + '. Thank you.</p><p>On another computer, enter the same email or code.</p>';
   } else {
     $('proBuy').hidden = false; $('buyLink').hidden = false;
-    $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="ok">Thanks for buying! Enter the email you paid with to unlock.</p>' : '';
+    $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="ok">Thanks for signing up! Enter the email you paid with to unlock.</p>' : '';
   }
 }
 $('buyLink').addEventListener('click', function(e){
@@ -1449,8 +1460,8 @@ function unlock(){
     .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(j){
       unlocking = false;
-      if(j && j.ok && j.valid){ PRO = {email: v.toLowerCase()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
-      else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No purchase found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
+      if(j && j.ok && j.valid){ PRO = {email: v.toLowerCase(), checked: Date.now()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
+      else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No Pro plan found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
       else throw new Error('bad reply');
     }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker. Check your connection and try again.</span>'; });
 }
@@ -1539,6 +1550,7 @@ SYNC = tabSync({key: KEY, also: [CSVKEY, PROKEY], take: function(){
   S = REAL; readCSV(); renderAll();
 }});
 renderAll();
+recheckPro();
 try{ var seenPro = false; new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro()){ seenPro = true; track('pro-view'); } }); }).observe($('proSec')); }catch(e){}
 if(GC_CODE && !skip()){
   var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count');
