@@ -20,11 +20,14 @@
 [hidden]{display:none!important}
 :root{
   --desk:#e9ebe4; --panel:#f8f8f3; --paper:#fffdf7; --rule:#e3dfd2; --ink:#18241f; --ink2:#3d4a43; --line:#c9cfc3;
-  --green:#1f4d3f; --green2:#2c6a57; --brass:#b9842f; --brassInk:#2b1d05; --stamp:#b3372a; --ok:#25643f; --warn:#f4e1bd; --focus:#1d4ed8;
+  --green:#1f4d3f; --green2:#2c6a57; --brass:#b9842f; --brassHover:#cb963c; --brassText:#845910; --brassInk:#1f1403; --stamp:#b3372a; --ok:#25643f; --warn:#f4e1bd; --focus:#1d4ed8;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;background:var(--desk);color:var(--ink);font:16.5px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.skip-link{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;background:var(--green);color:#fff;font-weight:700;padding:10px 16px;border-radius:8px;text-decoration:none;z-index:50}
+.skip-link:focus{position:fixed;left:12px;top:12px;width:auto;height:auto;overflow:visible;outline:3px solid var(--focus);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 h1,h2,h3{font-family:Newsreader,Georgia,serif;line-height:1.12;margin:0;font-weight:700}
 h1{font-size:clamp(30px,5vw,50px);letter-spacing:-.01em}
 h2{font-size:clamp(21px,2.6vw,26px)}
@@ -34,10 +37,14 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .num,.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-.top{display:flex;align-items:center;gap:10px;padding:14px 0}
-.top b{font-family:Newsreader,Georgia,serif;font-size:21px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0}
+.top b{font-family:Newsreader,Georgia,serif;font-size:21px;white-space:nowrap}
 .top .sp{flex:1}
-.top a.pro{font-weight:700;text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:4px 14px}
+.top nav{display:flex;align-items:center;gap:12px}
+.top a.navlink{font-weight:600;font-size:15px;text-decoration:none;color:var(--ink2);padding:6px 4px;border-radius:6px;white-space:nowrap}
+.top a.navlink:hover{color:var(--ink);text-decoration:underline}
+.top a.pro{display:inline-flex;align-items:center;justify-content:center;font-weight:700;text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:5px 15px;min-height:38px;white-space:nowrap;transition:background .15s,color .15s}
+.top a.pro:hover{background:var(--ink);color:var(--paper)}
 .hero{padding:14px 0 18px;display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:end}
 .hero p{font-size:18.5px;margin:12px 0 0;max-width:34em}
 .hero ul{list-style:none;margin:0;padding:0;border-left:4px solid var(--brass)}
@@ -49,22 +56,25 @@ button{cursor:pointer}
 .ctl{display:flex;flex-direction:column;gap:14px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 .box > h2{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
-.box > h2 .n{color:var(--brass);font-size:26px;min-width:18px}
+.box > h2 .n{color:var(--brassText);font-size:26px;min-width:18px}
 .box p{margin:6px 0}
 .lab{display:block;font-weight:600;margin:12px 0 4px}
 .lab small{font-weight:400;color:var(--ink2)}
-.btn{border:2px solid var(--green);background:var(--green);color:#fff;border-radius:9px;padding:8px 14px;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:2px solid var(--green);background:var(--green);color:#fff;border-radius:9px;padding:9px 15px;min-height:42px;font-weight:700;line-height:1.2;transition:background .15s,border-color .15s,color .15s}
+.btn:hover:not(:disabled){background:var(--green2);border-color:var(--green2)}
 .btn.ghost{background:transparent;color:var(--green)}
-.btn.small{padding:4px 10px;font-size:15px;border-radius:8px}
-.btn:disabled{opacity:.5;cursor:default}
-input[type=text],input[type=email],input[type=number],select,textarea{border:2px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;min-width:0;width:100%}
+.btn.ghost:hover:not(:disabled){background:#e5efe9;border-color:var(--green);color:var(--ink)}
+.btn.small{padding:6px 11px;min-height:36px;font-size:14.5px;border-radius:8px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+input[type=text],input[type=email],input[type=number],select,textarea{border:2px solid var(--line);background:#fff;border-radius:9px;padding:8px 10px;min-height:42px;min-width:0;width:100%}
 input:focus,select:focus,textarea:focus{border-color:var(--green)}
 .seg{display:flex;flex-wrap:wrap;border:2px solid var(--green);border-radius:10px;overflow:hidden}
-.seg button{flex:1 1 0;border:0;background:#fff;padding:7px 8px;font-weight:600;font-size:14.5px;line-height:1.25;min-width:0}
+.seg button{flex:1 1 0;border:0;background:#fff;padding:8px;min-height:44px;font-weight:600;font-size:14.5px;line-height:1.25;min-width:0;transition:background .15s}
+.seg button:hover:not(:disabled):not([aria-pressed=true]){background:#eef4f0}
 .seg button + button{border-left:2px solid var(--green)}
 .seg button[aria-pressed=true]{background:var(--green);color:#fff}
-.chk{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
-.chk input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--green)}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:6px 0;padding:4px 0;cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--green);cursor:pointer}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pct{display:flex;align-items:center;gap:6px}
 .pct input{width:90px}
@@ -75,9 +85,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--green)}
 .warnbox{background:var(--warn);border-radius:10px;padding:10px 12px;margin-top:10px}
 .err{color:var(--stamp);font-weight:600}
 .ok{color:var(--ok);font-weight:600}
-details summary{cursor:pointer;font-weight:600}
-.exp{display:grid;grid-template-columns:1fr 96px 92px 30px;gap:6px;align-items:center;margin-top:6px}
-.exp button.x{border:0;background:transparent;font-size:18px;color:var(--ink2)}
+details summary{cursor:pointer;font-weight:600;padding:6px 0;border-radius:6px}
+details summary:hover{color:var(--green)}
+.exp{display:grid;grid-template-columns:1fr 96px 96px 36px;gap:6px;align-items:center;margin-top:6px}
+.exp button.x{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;font-size:20px;color:var(--ink2);min-width:36px;min-height:36px;border-radius:8px}
+.exp button.x:hover{background:#e7e9e1;color:var(--ink)}
 .how{font-size:15px}
 .how ol{margin:6px 0 0;padding-left:20px}
 
@@ -130,42 +142,56 @@ table.st tfoot td{border-top:1.5px solid var(--ink);border-bottom:0;font-weight:
 .procols{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:start}
 .band ul{margin:10px 0 0;padding-left:20px}
 .band li{margin:4px 0}
-.buy{background:#fff;color:var(--ink);border-radius:12px;padding:18px;min-width:0}
+.buy{background:#fff;color:var(--ink);border-radius:12px;padding:20px;min-width:0;box-shadow:0 12px 28px -18px rgba(0,0,0,.35)}
 .procols > *{min-width:0}
 input[type=file]{max-width:100%}
-.buy .price{font-family:Newsreader,Georgia,serif;font-size:40px;font-weight:700;line-height:1}
-.buy .btn{display:inline-block;text-decoration:none;margin-top:10px;background:var(--brass);border-color:var(--brass);color:var(--brassInk)}
-.unl{display:flex;gap:8px;margin-top:10px}
+.buy .price-row{display:flex;align-items:baseline;gap:8px}
+.buy .price{font-family:Newsreader,Georgia,serif;font-size:44px;font-weight:700;line-height:1}
+.buy .per{font-size:17px;font-weight:600;color:var(--ink2)}
+.buy .subprice{margin-top:4px;font-size:15.5px;color:var(--ink)}
+.buy a.btn.btn-buy{display:inline-flex;width:100%;text-decoration:none;margin-top:14px;padding:12px 18px;min-height:46px;font-size:16.5px;background:var(--brass);border-color:var(--brass);color:var(--brassInk)}
+.buy a.btn.btn-buy:hover{background:var(--brassHover);border-color:var(--brassHover);color:var(--brassInk)}
+.unl{display:flex;gap:8px;margin-top:6px;align-items:stretch}
+.unl .btn{margin-top:0;white-space:nowrap;flex:none}
 .faq{padding:28px 0 10px;max-width:820px}
 .faq h3{font-size:20px;margin-top:20px}
 .faq p{margin:6px 0}
 .share{margin:18px auto 0;padding:14px 16px;border:1px dashed var(--green);border-radius:9px;max-width:820px}
 .share p{margin:0 0 10px}
 footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
+footer a:hover{color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;display:none;z-index:9;max-width:92vw}
 #printArea{display:none}
-.lo{border:0;background:transparent;color:var(--ink2);font-size:13px;text-decoration:underline;padding:0 0 0 6px;cursor:pointer}
+.lo{border:0;background:transparent;color:var(--ink2);font-size:13px;text-decoration:underline;padding:4px 6px;margin:-4px 0 -4px 4px;border-radius:5px;cursor:pointer}
+.lo:hover{color:var(--ink);background:rgba(24,36,31,.06)}
 .inc{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .inc .wide{grid-column:1 / -1}
 .inc small{display:block;font-size:12px;color:var(--ink2)}
 .owned{font-size:13px;color:var(--ink2)}
-.pro-tag{display:inline-block;margin-left:5px;padding:0 5px;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--warn);color:var(--brassInk);border-radius:4px;vertical-align:middle}
+.pro-tag{display:inline-block;margin-left:5px;padding:1px 5px;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--warn);color:var(--brassInk);border-radius:4px;vertical-align:middle}
 .mrow{display:flex;gap:6px;align-items:center}
 .mrow select{flex:1;min-width:0}
-.mrow button{padding:7px 10px;line-height:1}
+.mrow button{padding:7px 11px;min-width:38px;min-height:42px;font-size:18px;line-height:1}
 .empty .cta{justify-content:center;margin-top:16px}
 .tier-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .tier-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;font-size:14.5px}
-.tier-card b{display:block;margin-bottom:4px;font-size:15px}
+.tier-card h3{font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:15px;font-weight:700;margin:0 0 6px;color:#fff}
 .tier-card ul{margin:4px 0 0;padding-left:18px}
-.trust-note{margin-top:8px;font-size:13.5px;color:var(--ink2)}
+.trust-note{margin-top:10px;font-size:13.5px;color:var(--ink2)}
 #bar{display:none}
 @media screen and (max-width:980px){
   #bar.on{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--green);color:#fff;padding:10px 14px;gap:10px;align-items:center;box-shadow:0 -6px 18px rgba(0,0,0,.2)}
-  #bar .t{flex:1;font-size:14.5px;line-height:1.25}
-  #bar .a{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:18px}
-  #bar a{color:#fff;font-weight:700}
-  body.hasbar{padding-bottom:64px}
+  #bar .t{flex:1;font-size:14px;line-height:1.25}
+  #bar .a{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:17px;white-space:nowrap}
+  #bar a{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;text-decoration:none;border:1.5px solid rgba(255,255,255,.65);border-radius:8px;padding:6px 12px;min-height:40px;white-space:nowrap}
+  body.hasbar{padding-bottom:72px}
+  .top a.navlink,.top a.pro{min-height:44px;display:inline-flex;align-items:center}
+  .btn,.btn.small{min-height:44px}
+  .mrow button{min-width:44px;min-height:44px}
+  input[type=text],input[type=email],input[type=number],select,textarea{min-height:44px;font-size:16px}
+  details summary{padding:10px 0}
+  #dropSample{padding:10px 8px;margin:0}
+  .exp button.x{min-width:44px;min-height:44px}
 }
 
 @media screen and (max-width:980px){
@@ -188,7 +214,7 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
   table.st tfoot tr{border-top:1.5px solid var(--ink)}
   table.st tfoot td{border:0}
   .stub{flex-direction:column;align-items:flex-start}
-  .exp{grid-template-columns:1fr 84px 30px}
+  .exp{grid-template-columns:1fr 84px 44px}
   .exp select{grid-column:1 / 3}
   .tier-grid{grid-template-columns:1fr}
 }
@@ -205,13 +231,18 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="wrap">
+  <div class="top"><b>Co-Host Statement</b><span class="sp"></span><nav aria-label="Primary"><a class="navlink" href="#faqSec">How it works</a><a class="pro" href="#proSec">Pro</a></nav></div>
+</header>
+
+<main id="main" tabindex="-1">
 <div class="wrap">
-  <div class="top"><b>Co-Host Statement</b><span class="sp"></span><a class="pro" href="#proSec">Pro</a></div>
-  <section class="hero">
+  <section class="hero" aria-labelledby="heroTitle">
     <div>
-      <h1>The owner statement, straight from your Airbnb export.</h1>
+      <h1 id="heroTitle">The owner statement, straight from your Airbnb export.</h1>
       <p>For co-hosts who manage other people's listings. Drop in Airbnb's earnings CSV, set your fee terms once, and get the month's statement with one line at the bottom: who owes whom, and how much.</p>
-      <div class="cta"><button class="btn" id="heroLoad">Load my Airbnb CSV</button><button class="btn ghost" id="heroSample">Load realistic sample</button></div>
+      <div class="cta"><button type="button" class="btn" id="heroLoad">Load my Airbnb CSV</button><button type="button" class="btn ghost" id="heroSample">Load realistic sample</button></div>
     </div>
     <ul>
       <li><b>Your terms, not a template's</b>% of gross or after Airbnb's fee, cleaning in or out, a monthly flat fee.</li>
@@ -225,12 +256,12 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
 <div class="wrap grid">
   <div class="ctl">
     <section class="box" id="s1">
-      <h2><span class="n">1</span>Airbnb's earnings export</h2>
+      <h2><span class="n" aria-hidden="true">1</span>Airbnb's earnings export</h2>
       <div class="drop" id="drop">
         <b>Drop the CSV here</b>
-        <span>or</span> <button class="btn small" id="pick">choose the file</button>
-        <input type="file" id="file" accept=".csv,text/csv,text/plain" hidden>
-        <div style="margin-top:8px;font-size:14px;color:var(--ink2)">Want to try it first? <button type="button" class="lo" id="dropSample" style="padding:0">Load realistic sample</button></div>
+        <span>or</span> <button type="button" class="btn small" id="pick">choose the file</button>
+        <input type="file" id="file" accept=".csv,text/csv,text/plain" aria-label="Choose Airbnb earnings CSV file" hidden>
+        <div style="margin-top:8px;font-size:14px;color:var(--ink2)">Want to try it first? <button type="button" class="lo" id="dropSample">Load realistic sample</button></div>
       </div>
       <details class="how" style="margin-top:10px"><summary>Where do I get it?</summary>
         <ol>
@@ -240,106 +271,108 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
         </ol>
       </details>
       <details style="margin-top:8px"><summary>Paste it instead</summary>
+        <label class="sr-only" for="paste">Paste Airbnb CSV text</label>
         <textarea id="paste" rows="4" placeholder="Paste the CSV text here" style="margin-top:6px"></textarea>
-        <button class="btn small" id="pasteGo" style="margin-top:6px">Read it</button>
+        <button type="button" class="btn small" id="pasteGo" style="margin-top:6px">Read it</button>
       </details>
-      <div id="loadMsg"></div>
+      <div id="loadMsg" aria-live="polite"></div>
     </section>
 
     <section class="box" id="s2">
-      <h2><span class="n">2</span>The owner and your terms</h2>
+      <h2><span class="n" aria-hidden="true">2</span>The owner and your terms</h2>
       <div class="row" style="display:flex;gap:8px;align-items:center">
         <select id="prof" aria-label="Owner"></select>
-        <button class="btn small ghost" id="profNew" style="white-space:nowrap">+ Owner</button>
-        <button class="btn small ghost" id="profDel" aria-label="Remove this owner" title="Remove this owner">Remove</button>
+        <button type="button" class="btn small ghost" id="profNew" style="white-space:nowrap">+ Owner</button>
+        <button type="button" class="btn small ghost" id="profDel" aria-label="Remove this owner" title="Remove this owner">Remove</button>
       </div>
       <label class="lab" for="owner">Owner's name</label>
       <input type="text" id="owner" placeholder="e.g. Dana Whitfield" maxlength="80">
       <label class="lab" for="biz">Your business name <small>(top of the statement)</small></label>
       <input type="text" id="biz" placeholder="e.g. Pinecrest Hosting" maxlength="80">
-      <div id="lstWrap"><span class="lab">This owner's listings</span><div id="lst"></div></div>
+      <div id="lstWrap"><span class="lab" id="lstLab">This owner's listings</span><div id="lst" role="group" aria-labelledby="lstLab"></div></div>
 
-      <span class="lab">Your fee</span>
+      <span class="lab" id="feeLab">Your fee</span>
       <div class="pct"><input type="number" id="pct" min="0" max="100" step="any" inputmode="decimal" aria-label="Fee percent"> <b>%</b> <span>of</span></div>
-      <div class="seg" id="base" style="margin-top:6px">
-        <button data-v="gross" aria-pressed="false">Gross earnings<br><small>before Airbnb's fee</small></button>
-        <button data-v="net" aria-pressed="false">After Airbnb's<br><small>host fee</small></button>
+      <div class="seg" id="base" role="group" aria-label="Fee calculation base" style="margin-top:6px">
+        <button type="button" data-v="gross" aria-pressed="false">Gross earnings<br><small>before Airbnb's fee</small></button>
+        <button type="button" data-v="net" aria-pressed="false">After Airbnb's<br><small>host fee</small></button>
       </div>
       <label class="chk"><input type="checkbox" id="cleanIn"><span>Take the % on the cleaning fee too</span></label>
-      <span class="lab">The guest's cleaning fee goes to</span>
-      <div class="seg" id="cleanTo">
-        <button data-v="cohost" aria-pressed="false">Me<br><small>I pay the cleaners</small></button>
-        <button data-v="owner" aria-pressed="false">The owner<br><small>owner pays cleaning</small></button>
+      <span class="lab" id="cleanToLab">The guest's cleaning fee goes to</span>
+      <div class="seg" id="cleanTo" role="group" aria-labelledby="cleanToLab">
+        <button type="button" data-v="cohost" aria-pressed="false">Me<br><small>I pay the cleaners</small></button>
+        <button type="button" data-v="owner" aria-pressed="false">The owner<br><small>owner pays cleaning</small></button>
       </div>
-      <span class="lab">Airbnb pays the money to</span>
-      <div class="seg" id="flow">
-        <button data-v="split" aria-pressed="false">Split payout<br><small>my share to me</small></button>
-        <button data-v="owner" aria-pressed="false">The owner<br><small>I invoice</small></button>
-        <button data-v="cohost" aria-pressed="false">Me<br><small>I pay the owner</small></button>
+      <span class="lab" id="flowLab">Airbnb pays the money to</span>
+      <div class="seg" id="flow" role="group" aria-labelledby="flowLab">
+        <button type="button" data-v="split" aria-pressed="false">Split payout<br><small>my share to me</small></button>
+        <button type="button" data-v="owner" aria-pressed="false">The owner<br><small>I invoice</small></button>
+        <button type="button" data-v="cohost" aria-pressed="false">Me<br><small>I pay the owner</small></button>
       </div>
       <details style="margin-top:10px"><summary>More terms</summary>
         <label class="lab" for="flat">Fixed monthly fee <small>(optional)</small></label>
         <input type="text" id="flat" inputmode="decimal" placeholder="0.00">
-        <span class="lab">A stay that runs into the next month</span>
-        <div id="periodNote" style="font-size:14px;margin-bottom:4px"></div>
-        <div class="seg" id="period">
-          <button data-v="nights" aria-pressed="false">Split by night</button>
-          <button data-v="checkin" aria-pressed="false">Check-in month</button>
-          <button data-v="paid" aria-pressed="false">Airbnb's date</button>
+        <span class="lab" id="periodLab">A stay that runs into the next month</span>
+        <div id="periodNote" style="font-size:14px;margin-bottom:4px" aria-live="polite"></div>
+        <div class="seg" id="period" role="group" aria-labelledby="periodLab">
+          <button type="button" data-v="nights" aria-pressed="false">Split by night</button>
+          <button type="button" data-v="checkin" aria-pressed="false">Check-in month</button>
+          <button type="button" data-v="paid" aria-pressed="false">Airbnb's date</button>
         </div>
         <label class="chk"><input type="checkbox" id="resFee"><span>Take the % on damage reimbursements too</span></label>
       </details>
     </section>
 
     <section class="box" id="s3">
-      <h2><span class="n">3</span>The month</h2>
+      <h2><span class="n" aria-hidden="true">3</span>The month</h2>
       <div class="mrow">
-        <button type="button" class="btn small ghost" id="monthPrev" aria-label="Previous month" title="Previous month">‹</button>
+        <button type="button" class="btn small ghost" id="monthPrev" aria-label="Previous month" title="Previous month"><span aria-hidden="true">‹</span></button>
         <select id="month" aria-label="Month"></select>
-        <button type="button" class="btn small ghost" id="monthNext" aria-label="Next month" title="Next month">›</button>
+        <button type="button" class="btn small ghost" id="monthNext" aria-label="Next month" title="Next month"><span aria-hidden="true">›</span></button>
       </div>
       <div id="splitWrap">
         <label class="lab" for="paidIn">Airbnb paid you this month <small>(your co-host share)</small></label>
         <input type="text" id="paidIn" inputmode="decimal">
-        <div id="paidHint" style="font-size:14px;margin-top:4px"></div>
+        <div id="paidHint" style="font-size:14px;margin-top:4px" aria-live="polite"></div>
       </div>
       <span class="lab">Expenses this month</span>
       <div id="exps"></div>
-      <button class="btn small ghost" id="expAdd" style="margin-top:8px">+ Expense</button>
+      <button type="button" class="btn small ghost" id="expAdd" style="margin-top:8px">+ Expense</button>
       <span class="lab">Vrbo, Booking.com or direct bookings <small>(Pro)</small></span>
       <div id="incs"></div>
-      <button class="btn small ghost" id="incAdd" style="margin-top:8px">+ Other booking</button>
-      <div id="exclWrap"></div>
+      <button type="button" class="btn small ghost" id="incAdd" style="margin-top:8px">+ Other booking</button>
+      <div id="exclWrap" aria-live="polite"></div>
     </section>
 
     <section class="box how">
       <b>Your settings live in this browser.</b> Owners, terms and expenses are saved here only. Keep a copy, or move them to another computer:
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small ghost" id="bkOut">Download settings</button><button class="btn small ghost" id="bkIn">Load settings</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn small ghost" id="bkOut">Download settings</button><button type="button" class="btn small ghost" id="bkIn">Load settings</button><input type="file" id="bkFile" accept=".json,application/json" aria-label="Choose settings backup JSON file" hidden></div>
     </section>
   </div>
 
-  <div class="out">
+  <section class="out" aria-labelledby="outHeading">
+    <h2 class="sr-only" id="outHeading">Owner statement preview</h2>
     <div class="acts">
-      <button class="btn" id="print">Print / save PDF</button>
-      <button class="btn ghost" id="copy">Copy as email</button>
-      <button class="btn small ghost" id="clearSampleTop" hidden>Clear sample / start mine</button>
+      <button type="button" class="btn" id="print">Print / save PDF</button>
+      <button type="button" class="btn ghost" id="copy">Copy as email</button>
+      <button type="button" class="btn small ghost" id="clearSampleTop" hidden>Clear sample / start mine</button>
       <span class="sp"></span>
-      <button class="btn small ghost" id="csvOut">Download CSV<span class="pro-tag" data-pro-tag>Pro</span></button>
-      <button class="btn small ghost" id="ytdBtn">Year to date<span class="pro-tag" data-pro-tag>Pro</span></button>
-      <button class="btn small ghost" id="allBtn">Print all owners<span class="pro-tag" data-pro-tag>Pro</span></button>
+      <button type="button" class="btn small ghost" id="csvOut">Download CSV<span class="pro-tag" data-pro-tag>Pro</span></button>
+      <button type="button" class="btn small ghost" id="ytdBtn">Year to date<span class="pro-tag" data-pro-tag>Pro</span></button>
+      <button type="button" class="btn small ghost" id="allBtn">Print all owners<span class="pro-tag" data-pro-tag>Pro</span></button>
     </div>
     <div id="paperWrap"></div>
-    <div id="checkWrap"></div>
-  </div>
+    <div id="checkWrap" aria-live="polite"></div>
+  </section>
 </div>
 
-<section class="band" id="proSec">
+<section class="band" id="proSec" aria-labelledby="proHeading">
   <div class="wrap procols">
     <div>
-      <h2>Pro is for co-hosts with more than one owner</h2>
+      <h2 id="proHeading">Pro is for co-hosts with more than one owner</h2>
       <div class="tier-grid">
         <div class="tier-card">
-          <b>Free forever</b>
+          <h3>Free forever</h3>
           <ul>
             <li>1 owner, unlimited Airbnb listings</li>
             <li>Monthly PDF / print &amp; email summary</li>
@@ -348,7 +381,7 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
           </ul>
         </div>
         <div class="tier-card">
-          <b>Pro unlocks</b>
+          <h3>Pro unlocks</h3>
           <ul>
             <li>Unlimited owners with saved terms</li>
             <li>Vrbo, Booking.com &amp; direct bookings</li>
@@ -359,27 +392,27 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
       </div>
     </div>
     <div class="buy">
-      <div class="price" id="proPrice"></div>
-      <div>a month. First month free, cancel any time.</div>
-      <a class="btn" id="buyLink" href="#" target="_blank" rel="noopener noreferrer">Start your free month</a>
+      <div class="price-row"><span class="price" id="proPrice"></span><span class="per">a month</span></div>
+      <div class="subprice">First month free, cancel any time.</div>
+      <a class="btn btn-buy" id="buyLink" href="#" target="_blank" rel="noopener noreferrer">Start your free month</a>
       <div class="trust-note">30-day refund guarantee · cancel anytime · nothing uploaded</div>
-      <div id="proState"></div>
+      <div id="proState" aria-live="polite"></div>
       <div id="proBuy">
         <label class="lab" for="proKey">Already paid, or got a code?</label>
-        <div class="unl"><input type="text" id="proKey" placeholder="Email you paid with, or gift code" autocomplete="email"><button class="btn" id="proGo">Unlock</button></div>
+        <div class="unl"><input type="text" id="proKey" placeholder="Email you paid with, or gift code" autocomplete="email"><button type="button" class="btn" id="proGo">Unlock</button></div>
         <div id="proMsg" aria-live="polite" style="margin-top:6px"></div>
       </div>
       <div id="logoWrap" hidden>
         <label class="lab" for="logo">Your logo <small>(PNG or JPG, shown on top)</small></label>
         <input type="file" id="logo" accept="image/png,image/jpeg,image/webp">
-        <button class="btn small ghost" id="logoX" style="margin-top:6px">Remove logo</button>
+        <button type="button" class="btn small ghost" id="logoX" style="margin-top:6px">Remove logo</button>
       </div>
     </div>
   </div>
 </section>
 
-<div class="wrap faq">
-  <h2>How the numbers work</h2>
+<section class="wrap faq" id="faqSec" aria-labelledby="faqHeading">
+  <h2 id="faqHeading">How the numbers work</h2>
   <h3>What is "Gross earnings" and what is "after Airbnb's fee"?</h3>
   <p>In Airbnb's export, Gross earnings is what the stay earned for the host before Airbnb's host service fee: the nightly rate, the cleaning fee and any other fees you charge. After the fee is Gross earnings minus the service fee, which is what Airbnb actually pays out. Co-host agreements use both, so pick the one in yours. If your % is not charged on cleaning, leave "Take the % on the cleaning fee too" off.</p>
   <h3>How does a stay across two months get split?</h3>
@@ -388,16 +421,17 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
   <p>Airbnb sends your share straight to you, so the statement takes off what Airbnb already paid you. What is left is what your agreement adds on top: expenses you paid, a monthly fee, or a share Airbnb's split doesn't cover. On a split payout the statement follows Airbnb's payout dates, so a stay across two months doesn't make the balance swing back and forth. The box under the statement compares what Airbnb paid you with your terms, so you can catch a wrong split setting.</p>
   <h3>Is my data uploaded anywhere?</h3>
   <p>No. The CSV is read inside this page and saved only in this browser. Unlocking Pro checks the email you paid with; nothing else is sent. The page counts visits anonymously.</p>
-</div>
-<section class="wrap share" id="shareSec">
-  <p><b>Know another co-host who still does owner statements by hand?</b> Send them the page. It works the same for them, and their owners' numbers stay on their computer.</p>
-  <button class="btn small ghost" id="bShare">Copy a link to send them</button>
 </section>
+<section class="wrap share" id="shareSec" aria-label="Share Co-Host Statement">
+  <p><b>Know another co-host who still does owner statements by hand?</b> Send them the page. It works the same for them, and their owners' numbers stay on their computer.</p>
+  <button type="button" class="btn small ghost" id="bShare">Copy a link to send them</button>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+</main>
 <footer class="wrap">Co-Host Statement · <a href="https://samsbench.com/">All tools at samsbench.com</a> · not affiliated with Airbnb.<p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p></footer>
 
-<div id="bar" aria-live="polite"><span class="t" id="barT"></span><span class="a" id="barA"></span><a href="#paperWrap">See it</a></div>
+<aside id="bar" aria-label="Settlement summary" aria-live="polite"><span class="t" id="barT"></span><span class="a" id="barA"></span><a href="#paperWrap">See it</a></aside>
 <div id="printArea"></div>
-<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /*CORE-START*/
@@ -1102,7 +1136,7 @@ function renderControls(){
   if(!$('exps').contains(document.activeElement)){
     $('exps').innerHTML = m.expenses.map(function(e, i){
       return '<div class="exp" data-i="' + i + '"><input type="text" data-k="what" value="' + esc(e.what) + '" placeholder="What (e.g. Plumber, Jun 3)" aria-label="Expense" maxlength="80"><input type="text" data-k="amt" inputmode="decimal" value="' + (e.cents ? (e.cents / 100).toFixed(2) : '') + '" placeholder="0.00" aria-label="Amount">' +
-        '<select data-k="by" aria-label="Paid by"><option value="cohost"' + (e.by !== 'owner' ? ' selected' : '') + '>I paid</option><option value="owner"' + (e.by === 'owner' ? ' selected' : '') + '>Owner paid</option></select><button class="x" data-k="x" aria-label="Remove">×</button></div>';
+        '<select data-k="by" aria-label="Paid by"><option value="cohost"' + (e.by !== 'owner' ? ' selected' : '') + '>I paid</option><option value="owner"' + (e.by === 'owner' ? ' selected' : '') + '>Owner paid</option></select><button type="button" class="x" data-k="x" aria-label="Remove expense ' + esc(e.what || '#' + (i + 1)) + '"><span aria-hidden="true">×</span></button></div>';
     }).join('') || '<p style="margin:4px 0;color:var(--ink2)">None yet. Cleaning invoices, supplies, repairs you paid for the owner go here.</p>';
   }
   if(!$('incs').contains(document.activeElement)){
@@ -1113,7 +1147,7 @@ function renderControls(){
         '<label>Platform fee<small>&nbsp;</small><input type="text" data-k="fee" inputmode="decimal" value="' + v('fee') + '" placeholder="0.00"></label>' +
         '<label>Cleaning<small>&nbsp;</small><input type="text" data-k="clean" inputmode="decimal" value="' + v('clean') + '" placeholder="0.00"></label>' +
         '<label>Nights<input type="number" data-k="nights" min="0" max="31" value="' + (e.nights || '') + '"></label>' +
-        '<label class="wide" style="display:flex;gap:8px;align-items:center">Paid to <select data-k="by" style="width:auto"><option value="owner"' + (e.by !== 'cohost' ? ' selected' : '') + '>the owner</option><option value="cohost"' + (e.by === 'cohost' ? ' selected' : '') + '>me</option></select><button class="x btn small ghost" data-k="x" style="margin-left:auto">Remove</button></label></div>';
+        '<label class="wide" style="display:flex;gap:8px;align-items:center">Paid to <select data-k="by" style="width:auto"><option value="owner"' + (e.by !== 'cohost' ? ' selected' : '') + '>the owner</option><option value="cohost"' + (e.by === 'cohost' ? ' selected' : '') + '>me</option></select><button type="button" class="x btn small ghost" data-k="x" aria-label="Remove booking ' + esc(e.what || '#' + (i + 1)) + '" style="margin-left:auto">Remove</button></label></div>';
     }).join('');
   }
   $('expAdd').disabled = !DATA; $('incAdd').disabled = !DATA;
@@ -1151,9 +1185,9 @@ function paperHTML(p, st, opts){
   h += '<section class="sec"><h3>Bookings and adjustments</h3>';
   if(!st.lines.length) h += '<p>No bookings for these listings in ' + CS.monthName(st.month) + '.</p>';
   else {
-    h += '<table class="st"><thead><tr><th>Guest · dates</th><th>Nights</th><th>Gross</th><th>Platform fee</th><th>Net</th><th>Mgmt fee</th></tr></thead><tbody>';
+    h += '<table class="st" aria-label="Bookings and adjustments"><thead><tr><th scope="col">Guest · dates</th><th scope="col">Nights</th><th scope="col">Gross</th><th scope="col">Platform fee</th><th scope="col">Net</th><th scope="col">Mgmt fee</th></tr></thead><tbody>';
     st.lines.forEach(function(l){
-      var lb = lineLabel(l), lo = opts.screen ? (l.manual ? '' : '<button class="lo" data-lo="' + esc(l.key) + '" title="Leave this line off the statement">leave off</button>') : '';
+      var lb = lineLabel(l), lo = opts.screen ? (l.manual ? '' : '<button type="button" class="lo" data-lo="' + esc(l.key) + '" aria-label="Leave off ' + esc(l.guest || l.code || 'this line') + '" title="Leave this line off the statement">leave off</button>') : '';
       h += '<tr' + (l.kind !== 'stay' && !l.manual || l.row.cancelled ? ' class="adj"' : '') + '><td>' + lb.who + (many && l.listing ? ' · ' + esc(l.listing) : '') + lo + '<span class="sub">' + lb.sub + '</span></td>' +
            '<td class="num" data-k="Nights">' + (l.nightsIn || '') + '</td><td class="num" data-k="Gross">' + money(l.gross) + '</td><td class="num" data-k="Platform fee">' + money(-(l.fee + l.fp)) + '</td>' +
            '<td class="num" data-k="Net">' + money(l.net) + '</td><td class="num" data-k="Mgmt fee">' + money(-l.commission) + '</td></tr>';
@@ -1162,11 +1196,11 @@ function paperHTML(p, st, opts){
     h += '</tbody><tfoot><tr><td>Total</td><td class="num" data-k="Nights">' + (ln || '') + '</td><td class="num" data-k="Gross">' + money(T.gross) + '</td><td class="num" data-k="Platform fee">' + money(-(T.fee + T.fp)) + '</td><td class="num" data-k="Net">' + money(T.net) + '</td><td class="num" data-k="Mgmt fee">' + money(-T.commissionLines) + '</td></tr></tfoot></table>';
   }
   h += '</section>';
-  h += '<section class="sec"><h3>Summary</h3><table class="wf">';
+  h += '<section class="sec"><h3>Summary</h3><table class="wf" aria-label="Statement summary">';
   h += '<tr><td>Gross earnings<span class="sub">' + (T.grossOther ? 'Airbnb ' + money(T.grossAirbnb) + ', other bookings ' + money(T.grossOther) + '; ' : '') + 'includes ' + money(T.clean) + ' guest cleaning fees</span></td><td class="v num">' + money(T.gross) + '</td></tr>';
   h += '<tr><td>Platform fees<span class="sub">Airbnb host service fee ' + money(T.feeAirbnb) + (T.fp ? ' (incl. Fast Pay ' + money(T.fp) + ')' : '') + (T.grossOther ? '; other platforms ' + money(T.feeOther) : '') + '</span></td><td class="v num">' + money(-(T.fee + T.fp)) + '</td></tr>';
   var pos = st.reimb.filter(function(r){ return r.net >= 0; }), neg = st.reimb.filter(function(r){ return r.net < 0; });
-  function rl(arr){ return arr.map(function(r){ var lo = opts.screen && r.key ? '<button class="lo" data-lo="' + esc(r.key) + '" title="Leave this line off the statement">leave off</button>' : ''; return '<span class="sub">' + CS.dstr(r.row.date) + (r.row.details ? ' · ' + esc(r.row.details) : '') + ' · ' + money(r.net || r.row.net) + lo + '</span>'; }).join(''); }
+  function rl(arr){ return arr.map(function(r){ var lo = opts.screen && r.key ? '<button type="button" class="lo" data-lo="' + esc(r.key) + '" aria-label="Leave off ' + esc(r.row.details || 'this item') + '" title="Leave this line off the statement">leave off</button>' : ''; return '<span class="sub">' + CS.dstr(r.row.date) + (r.row.details ? ' · ' + esc(r.row.details) : '') + ' · ' + money(r.net || r.row.net) + lo + '</span>'; }).join(''); }
   function tot(arr){ return arr.reduce(function(s, r){ return s + r.net; }, 0); }
   if(pos.length) h += '<tr><td>Damage reimbursements from Airbnb' + rl(pos) + '</td><td class="v num">' + money(tot(pos)) + '</td></tr>';
   if(neg.length) h += '<tr><td>Resolution Center deductions' + rl(neg) + '</td><td class="v num">' + money(tot(neg)) + '</td></tr>';
@@ -1242,7 +1276,7 @@ function renderPaper(){
   $('paperWrap').innerHTML = paperHTML(p, st, {demo: DEMO, screen: true});
   var m = mx(), ex = Object.keys(m.exclude || {});
   $('checkWrap').innerHTML = checkHTML(p, st);
-  $('exclWrap').innerHTML = st.excluded.length ? '<p style="margin:10px 0 0;font-size:14.5px"><b>Left off this month:</b> ' + st.excluded.map(function(r){ return esc(r.guest || r.type) + ' ' + CS.dstr(r.date) + ' <button class="lo" data-back="' + esc(CS.rowKey(r)) + '">put back</button>'; }).join(' · ') + '</p>' : '';
+  $('exclWrap').innerHTML = st.excluded.length ? '<p style="margin:10px 0 0;font-size:14.5px"><b>Left off this month:</b> ' + st.excluded.map(function(r){ return esc(r.guest || r.type) + ' ' + CS.dstr(r.date) + ' <button type="button" class="lo" data-back="' + esc(CS.rowKey(r)) + '" aria-label="Put back ' + esc(r.guest || r.type) + '">put back</button>'; }).join(' · ') + '</p>' : '';
   $('paidHint').textContent = p.flow === 'split' ? (st.T.cohostPaidCount ? 'From ' + st.T.cohostPaidCount + ' co-host payout line' + (st.T.cohostPaidCount === 1 ? '' : 's') + ' in the file: ' + money(st.T.cohostPaidRows) + '. Type over it to change.' : 'The file has no co-host payout lines for this month. Type what Airbnb paid you.') : '';
   bar(st, p);
 }
@@ -1257,12 +1291,12 @@ function renderLoaded(){
   if(!DATA) return;
   var p = DATA, h = '<div class="loaded"><b>' + (DEMO ? 'Sample loaded' : 'Read ' + p.rows.length + ' lines') + '</b>' + (p.skipped && p.skipped.payout ? ' (skipped ' + p.skipped.payout + ' bank transfer line' + (p.skipped.payout === 1 ? '' : 's') + ')' : '') + ' · ' + p.listings.length + ' listing' + (p.listings.length === 1 ? '' : 's') + ' · ' +
     CS.monthName(p.months[0]) + (p.months.length > 1 ? ' to ' + CS.monthName(p.months[p.months.length - 1]) : '') + ' · dates read as ' + (p.order === 'dmy' ? 'day/month' : 'month/day');
-  if(!DEMO) h += ' <button class="btn small ghost" id="swapOrder" style="margin-left:4px">Switch</button>';
+  if(!DEMO) h += ' <button type="button" class="btn small ghost" id="swapOrder" style="margin-left:4px">Switch</button>';
   h += '</div>';
   var free = p.listings.filter(function(l){ return !ownerOf(l).length; });
   if(!DEMO && free.length) h += '<div class="warnbox">Not on any owner yet: <b>' + esc(free.join(', ')) + '</b>. Tick each one under the right owner in step 2.</div>';
   if(p.unlisted) h += '<div class="warnbox">' + p.unlisted + ' line' + (p.unlisted === 1 ? ' has' : 's have') + ' no listing name, so ' + (p.unlisted === 1 ? 'it isn\'t' : 'they aren\'t') + ' on any statement.</div>';
-  if(DEMO) h += '<p style="font-size:14.5px">Made-up bookings for two owners. Your own owners and settings are untouched. <button class="btn small ghost" id="demoOff">Clear sample / start mine</button></p>';
+  if(DEMO) h += '<p style="font-size:14.5px">Made-up bookings for two owners. Your own owners and settings are untouched. <button type="button" class="btn small ghost" id="demoOff">Clear sample / start mine</button></p>';
   $('loadMsg').innerHTML = h;
   if($('demoOff')) $('demoOff').onclick = leaveDemo;
   if($('swapOrder')) $('swapOrder').onclick = function(){
@@ -1356,7 +1390,7 @@ $('ytdBtn').onclick = function(){
   var rows = months.map(function(m){ return {m: m, st: statementFor(p, m)}; }), tot = {gross: 0, fee: 0, earn: 0, exp: 0, own: 0, nights: 0};
   CUR = rows.length ? rows[0].st.currency : '';
   var h = '<article class="paper"><header class="ph"><div>' + (S.logo ? '<img class="logo" src="' + esc(S.logo) + '" alt="">' : '') + '<div class="biz">' + esc(S.biz) + '</div><div class="who">Prepared for <b>' + esc(p.owner) + '</b><br>' + esc(p.listings.join(' · ')) + '</div></div><div class="doc"><div class="t">Year to date</div><div class="m">' + year + '</div><div class="who">' + (months.length ? CS.monthName(months[0]) + ' to ' + CS.monthName(months[months.length - 1]) : '') + '</div></div></header>';
-  h += '<section class="sec"><table class="st"><thead><tr><th>Month</th><th>Nights</th><th>Gross</th><th>Earned after fees</th><th>Fees to co-host</th><th>Expenses</th><th>Owner net</th></tr></thead><tbody>';
+  h += '<section class="sec"><table class="st" aria-label="Year to date summary"><thead><tr><th scope="col">Month</th><th scope="col">Nights</th><th scope="col">Gross</th><th scope="col">Earned after fees</th><th scope="col">Fees to co-host</th><th scope="col">Expenses</th><th scope="col">Owner net</th></tr></thead><tbody>';
   var tinc = 0;
   rows.forEach(function(r){
     var T = r.st.T;
