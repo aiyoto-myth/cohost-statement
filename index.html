@@ -180,6 +180,10 @@ footer a:hover{color:var(--ink)}
 .trust-note{margin-top:10px;font-size:13.5px;color:var(--ink2)}
 #bar{display:none}
 @media screen and (max-width:980px){
+  .grid{grid-template-columns:1fr}
+  .out{position:static}
+  .hero{grid-template-columns:1fr}
+  .procols{grid-template-columns:1fr}
   #bar.on{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--green);color:#fff;padding:10px 14px;gap:10px;align-items:center;box-shadow:0 -6px 18px rgba(0,0,0,.2)}
   #bar .t{flex:1;font-size:14px;line-height:1.25}
   #bar .a{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:17px;white-space:nowrap}
@@ -193,14 +197,11 @@ footer a:hover{color:var(--ink)}
   #dropSample{padding:10px 8px;margin:0}
   .exp button.x{min-width:44px;min-height:44px}
 }
-
-@media screen and (max-width:980px){
-  .grid{grid-template-columns:1fr}
-  .out{position:static}
-  .hero{grid-template-columns:1fr}
-  .procols{grid-template-columns:1fr}
-}
 @media screen and (max-width:600px){
+  .top{gap:8px;flex-wrap:wrap}
+  .top b{font-size:18px}
+  .top nav{gap:8px}
+  .top a.pro{padding:5px 12px}
   .paper{padding:22px 16px 18px}
   .ph{flex-direction:column}
   .ph .doc{text-align:left}
@@ -625,7 +626,8 @@ var CS = (function(){
       }
       if(row.start !== null && row.end !== null){
         var n = row.end - row.start;
-        if(!row.nights) row.nights = n;
+        if(n < 0){ if(!row.flag) row.flag = 'Check-out date is before check-in date.'; }
+        else if(!row.nights) row.nights = n;
         else if(n !== row.nights && !row.flag) row.flag = 'Dates give ' + n + ' nights but the file says ' + row.nights + '.';
       }
       if(kind === 'stay' && /cancel/i.test(row.details)) row.cancelled = true;
@@ -815,7 +817,7 @@ var CS = (function(){
     return neg ? '-' + s : s;
   }
   function dstr(n){ if(n === null || n === undefined) return ''; var a = ymd(n); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][a[1] - 1] + ' ' + a[2]; }
-  function monthName(key){ var y = key.slice(0, 4), m = +key.slice(5, 7); return ['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1] + ' ' + y; }
+  function monthName(key){ if(!key || !/^\d{4}-\d{2}$/.test(key)) return ''; var y = key.slice(0, 4), m = +key.slice(5, 7); return (['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1] || '') + ' ' + y; }
 
   return {splitCSV: splitCSV, parse: parse, cents: cents, parseDate: parseDate, dayNum: dayNum, monthKey: monthKey, monthBounds: monthBounds,
           statement: statement, rowKey: rowKey, fmt: fmt, dstr: dstr, monthName: monthName, kindOf: kindOf};
@@ -898,18 +900,23 @@ var SELFTEST = SRC.indexOf('selftest') === 0;
 try{ if(SELFTEST) localStorage.setItem('cos.selftest', '1'); else if(localStorage.getItem('cos.selftest') === '1') SELFTEST = true; }catch(e){}   // our own test browser never adds real counts later
 var FUNNEL_EV = {'tool-start':1, 'csv-loaded':1, 'csv-error':1, 'sample-loaded':1, 'statement-made':1, 'statement-used':1, 'print':1, 'copy-email':1,
                  'csv-export':1, 'ytd':1, 'print-all':1, 'pro-view':1, 'pro-limit':1, 'buy-click':1, 'pro-unlocked':1, 'pro-gift':1, 'share-copy':1};
-var ONCE = {}, QUEUE = [], SENT = [], SENDING = false, GC_READY = 0;
+var ONCE = {}, QUEUE = [], SENT = [], SENDING = false, GC_READY = 0, GC_TRIES = 0;
 function skip(){ try{ return localStorage.getItem('skipgc') === 't'; }catch(e){ return false; } }
 function names(name){ return SELFTEST ? [name + '.' + (SRC.indexOf('selftest') === 0 ? SRC : 'selftest')] : (SRC && FUNNEL_EV[name] ? [name + '.' + SRC, name] : [name]); }
 function track(name){
-  try{ if(skip()) return; names(name).forEach(function(n){ QUEUE.push(n); }); drain(); }catch(e){}
+  try{ if(skip()) return; names(name).forEach(function(n){ if(QUEUE.length >= 200) QUEUE.shift(); QUEUE.push(n); }); drain(); }catch(e){}
 }
 function drain(){
   if(SENDING || !QUEUE.length) return;
-  if(!(window.goatcounter && window.goatcounter.count)){ SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 400); return; }
+  if(!(window.goatcounter && window.goatcounter.count)){
+    if(++GC_TRIES > 50){ QUEUE.length = 0; SENDING = false; return; }
+    SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 400); return;
+  }
+  GC_TRIES = 0;
   if(!GC_READY){ GC_READY = Date.now(); }
   if(Date.now() - GC_READY < 1500){ SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 1500 - (Date.now() - GC_READY)); return; }
   var n = QUEUE.shift(); SENDING = true;
+  if(SENT.length >= 200) SENT.shift();
   SENT.push(n);
   var mv = /^via-(cs(?:[al]\d{3}|b\d{4}))(-s)?$/.exec(n); if(mv) listAdd(mv[2] ? 'cos.shares' : 'cos.viaSent', mv[1] + (mv[2] || ''));
   try{ window.goatcounter.count({path: n, title: n, event: true}); }catch(e){}
@@ -979,7 +986,15 @@ var PRO = lsGet(PROKEY, null);
 var DATA = null, DEMO = false, MONTH = '', CUR = '', RAW_CSV = '';
 var SAVEWARN = false;
 var SYNC = null;
-function save(){ if(DEMO || (SYNC && !SYNC.ok())) return; var kept = lsSet(KEY, S); if(SYNC) SYNC.saved(); if(!kept && !SAVEWARN){ SAVEWARN = true; say('This browser won\'t save your settings (storage full or private mode). Use "Download settings" to keep them.'); } }
+function save(){
+  if(DEMO || (SYNC && !SYNC.ok())) return;
+  var kept = lsSet(KEY, S);
+  if(!kept){
+    try{ if(localStorage.getItem(CSVKEY) !== null){ localStorage.removeItem(CSVKEY); kept = lsSet(KEY, S); } }catch(e){}
+  }
+  if(SYNC) SYNC.saved();
+  if(!kept && !SAVEWARN){ SAVEWARN = true; say('This browser won\'t save your settings (storage full or private mode). Use "Download settings" to keep them.'); }
+}
 function prof(){ for(var i = 0; i < S.profiles.length; i++) if(S.profiles[i].id === S.cur) return S.profiles[i]; return S.profiles[0]; }
 function isPro(){ return !!(PRO && (PRO.email || PRO.gift)); }
 /* 12-17 (user 12-16): Pro is now monthly, so an email unlock is re-checked once a week; a cancelled or lapsed plan stops being Pro.
@@ -1328,6 +1343,7 @@ window.addEventListener('beforeprint', function(){   // Ctrl+P prints the statem
   if(!DATA || !p.listings.length || !p.owner.trim() || !S.biz.trim()){ $('printArea').innerHTML = '<article class="paper"><p>Nothing to print yet: load the CSV, tick the owner\'s listings, and add the owner\'s name and your business name. Then use the Print button.</p></article>'; return; }
   $('printArea').innerHTML = paperHTML(p, statementFor(p, MONTH), {});
 });
+window.addEventListener('afterprint', function(){ $('printArea').innerHTML = ''; BATCH = false; });
 function docTitle(p){ return 'Owner statement ' + (p.owner || '') + ' ' + CS.monthName(MONTH) + ' - ' + (S.biz || ''); }
 $('print').onclick = function(){
   var p = prof(); if(!ready(p)) return;
@@ -1494,7 +1510,7 @@ document.addEventListener('click', function(e){
 $('bkOut').onclick = function(){
   if(DEMO) return say('This is the sample. Clear sample first to back up your own settings.');
   var blob = new Blob([JSON.stringify({app: 'cohost-statement', v: 1, saved: new Date().toISOString(), state: REAL}, null, 1)], {type: 'application/json'}), url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'cohost-statement-settings-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.href = url; a.download = 'cohost-statement-settings-' + uToday() + '.json';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000); say('Settings downloaded. Load them on any computer.');
 };
 $('bkIn').onclick = function(){ $('bkFile').click(); };
@@ -1572,9 +1588,12 @@ function unlock(){
 $('proGo').onclick = unlock;
 $('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
 $('logo').onchange = function(){
-  var f = this.files[0]; if(!f) return;
+  var f = this.files[0]; this.value = ''; if(!f) return;
   if(f.size > 300000){ say('Logo is over 300 KB. Use a smaller image.'); return; }
-  var r = new FileReader(); r.onload = function(){ var v = String(r.result); if(v.indexOf('data:image/') !== 0) return; S.logo = v; save(); renderPaper(); }; r.readAsDataURL(f);
+  var r = new FileReader();
+  r.onload = function(){ var v = String(r.result || ''); if(!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v)){ say('Please choose a PNG, JPG, WebP or GIF image.'); return; } S.logo = v; save(); renderPaper(); };
+  r.onerror = function(){ say('Couldn\'t read that image.'); };
+  r.readAsDataURL(f);
 };
 $('logoX').onclick = function(){ S.logo = ''; save(); renderPaper(); };
 
@@ -1623,7 +1642,7 @@ function tabSync(o){
   window.addEventListener('pagehide', apply);
   document.addEventListener('input', function(e){ inEl = e.target; inAt = Date.now(); }, true);
   document.addEventListener('pointerdown', function(){ down = true; }, true);
-  ['pointerup', 'pointercancel'].forEach(function(t){ document.addEventListener(t, function(){ down = false; if(document.activeElement !== el0) setTimeout(apply, 0); }, true); });
+  ['pointerup', 'pointercancel'].forEach(function(t){ document.addEventListener(t, function(){ down = false; if(pending && document.activeElement !== el0) setTimeout(apply, 0); }, true); });
   document.addEventListener('focusout', function(){ if(pending) setTimeout(function(){ if(!down) apply(); }, 0); });
   document.addEventListener('click', function(e){ if(pending && e.target !== el0) apply(); }, true);   // a button works on the newest data
   document.addEventListener('change', function(){ if(pending) setTimeout(apply, 0); }, true);
@@ -1655,7 +1674,7 @@ SYNC = tabSync({key: KEY, also: [CSVKEY, PROKEY], take: function(){
 }});
 renderAll();
 recheckPro();
-try{ var seenPro = false; new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro()){ seenPro = true; track('pro-view'); } }); }).observe($('proSec')); }catch(e){}
+try{ if(!isPro()){ var seenPro = false, proIO = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro()){ seenPro = true; proIO.disconnect(); track('pro-view'); } }); }); proIO.observe($('proSec')); } }catch(e){}
 if(GC_CODE && !skip()){
   var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count');
   if(SELFTEST){ gs.setAttribute('data-goatcounter-settings', '{"no_onload": true}'); }   // a self-test's page view doesn't count as a visit
@@ -1697,12 +1716,12 @@ $('bShare').onclick = function(){
     try{ if((get(K) || {}).v === m[1]) localStorage.removeItem(K); }catch(e){}
   }
   if(src()) try{
-    var ac = new AbortController(); setTimeout(function(){ ac.abort(); }, 3000);
-    fetch('https://samsbench.com/data/paid.json', {signal: ac.signal}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ table = j; }).catch(function(){});
+    var ac = new AbortController(), acT = setTimeout(function(){ ac.abort(); }, 3000);
+    fetch('https://samsbench.com/data/paid.json', {signal: ac.signal}).then(function(r){ clearTimeout(acT); return r.ok ? r.json() : null; }).then(function(j){ table = j; }).catch(function(){ clearTimeout(acT); });
   }catch(e){}
   function swap(e){ try{
     var a = e.button !== 2 && e.target.closest('a'), x = src(), r, was;
-    if(!a || a.href !== HOME || !x || !table || aff() || !(r = table[x][tier]) || Number(String(r.price).replace('$', '')) !== Number(tier)) return;
+    if(!a || a.href !== HOME || !x || !table || aff() || !(table[x] && (r = table[x][tier])) || Number(String(r.price).replace('$', '')) !== Number(tier)) return;
     if(typeof r.url !== 'string' || !/^https:\/\/whop\.com\/checkout\/ch_[A-Za-z0-9]+\/?$/.test(r.url)) return;
     was = a.getAttribute('href'); a.href = r.url;
     setTimeout(function(){ if(a.href === r.url) a.setAttribute('href', was); }, 0);   // the page's own link again once this press is on its way
