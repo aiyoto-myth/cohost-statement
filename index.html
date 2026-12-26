@@ -145,12 +145,22 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;display:none;z-index:9;max-width:92vw}
 #printArea{display:none}
 .lo{border:0;background:transparent;color:var(--ink2);font-size:13px;text-decoration:underline;padding:0 0 0 6px;cursor:pointer}
-.inc{display:grid;grid-template-columns:1fr 84px 70px;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.inc{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .inc .wide{grid-column:1 / -1}
 .inc small{display:block;font-size:12px;color:var(--ink2)}
 .owned{font-size:13px;color:var(--ink2)}
+.pro-tag{display:inline-block;margin-left:5px;padding:0 5px;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;background:var(--warn);color:var(--brassInk);border-radius:4px;vertical-align:middle}
+.mrow{display:flex;gap:6px;align-items:center}
+.mrow select{flex:1;min-width:0}
+.mrow button{padding:7px 10px;line-height:1}
+.empty .cta{justify-content:center;margin-top:16px}
+.tier-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tier-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:12px 14px;font-size:14.5px}
+.tier-card b{display:block;margin-bottom:4px;font-size:15px}
+.tier-card ul{margin:4px 0 0;padding-left:18px}
+.trust-note{margin-top:8px;font-size:13.5px;color:var(--ink2)}
 #bar{display:none}
-@media (max-width:980px){
+@media screen and (max-width:980px){
   #bar.on{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--green);color:#fff;padding:10px 14px;gap:10px;align-items:center;box-shadow:0 -6px 18px rgba(0,0,0,.2)}
   #bar .t{flex:1;font-size:14.5px;line-height:1.25}
   #bar .a{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:18px}
@@ -158,13 +168,13 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
   body.hasbar{padding-bottom:64px}
 }
 
-@media (max-width:980px){
+@media screen and (max-width:980px){
   .grid{grid-template-columns:1fr}
   .out{position:static}
   .hero{grid-template-columns:1fr}
   .procols{grid-template-columns:1fr}
 }
-@media (max-width:600px){
+@media screen and (max-width:600px){
   .paper{padding:22px 16px 18px}
   .ph{flex-direction:column}
   .ph .doc{text-align:left}
@@ -180,14 +190,16 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
   .stub{flex-direction:column;align-items:flex-start}
   .exp{grid-template-columns:1fr 84px 30px}
   .exp select{grid-column:1 / 3}
+  .tier-grid{grid-template-columns:1fr}
 }
 @media print{
   @page{margin:12mm}
-  body{background:#fff}
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body > *:not(#printArea){display:none !important}
   #printArea{display:block}
   .paper{box-shadow:none;border:0;padding:0;page-break-after:always}
   .paper:last-child{page-break-after:auto}
+  .stub,table.st tr,.wf tr{break-inside:avoid;page-break-inside:avoid}
   .lo{display:none}
 }
 </style>
@@ -199,7 +211,7 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
     <div>
       <h1>The owner statement, straight from your Airbnb export.</h1>
       <p>For co-hosts who manage other people's listings. Drop in Airbnb's earnings CSV, set your fee terms once, and get the month's statement with one line at the bottom: who owes whom, and how much.</p>
-      <div class="cta"><button class="btn" id="heroLoad">Load my Airbnb CSV</button><button class="btn ghost" id="heroSample">Show me with sample data</button></div>
+      <div class="cta"><button class="btn" id="heroLoad">Load my Airbnb CSV</button><button class="btn ghost" id="heroSample">Load realistic sample</button></div>
     </div>
     <ul>
       <li><b>Your terms, not a template's</b>% of gross or after Airbnb's fee, cleaning in or out, a monthly flat fee.</li>
@@ -218,6 +230,7 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
         <b>Drop the CSV here</b>
         <span>or</span> <button class="btn small" id="pick">choose the file</button>
         <input type="file" id="file" accept=".csv,text/csv,text/plain" hidden>
+        <div style="margin-top:8px;font-size:14px;color:var(--ink2)">Want to try it first? <button type="button" class="lo" id="dropSample" style="padding:0">Load realistic sample</button></div>
       </div>
       <details class="how" style="margin-top:10px"><summary>Where do I get it?</summary>
         <ol>
@@ -247,7 +260,7 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
       <div id="lstWrap"><span class="lab">This owner's listings</span><div id="lst"></div></div>
 
       <span class="lab">Your fee</span>
-      <div class="pct"><input type="number" id="pct" min="0" max="100" step="0.5" inputmode="decimal" aria-label="Fee percent"> <b>%</b> <span>of</span></div>
+      <div class="pct"><input type="number" id="pct" min="0" max="100" step="any" inputmode="decimal" aria-label="Fee percent"> <b>%</b> <span>of</span></div>
       <div class="seg" id="base" style="margin-top:6px">
         <button data-v="gross" aria-pressed="false">Gross earnings<br><small>before Airbnb's fee</small></button>
         <button data-v="net" aria-pressed="false">After Airbnb's<br><small>host fee</small></button>
@@ -280,7 +293,11 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
 
     <section class="box" id="s3">
       <h2><span class="n">3</span>The month</h2>
-      <select id="month" aria-label="Month"></select>
+      <div class="mrow">
+        <button type="button" class="btn small ghost" id="monthPrev" aria-label="Previous month" title="Previous month">‹</button>
+        <select id="month" aria-label="Month"></select>
+        <button type="button" class="btn small ghost" id="monthNext" aria-label="Next month" title="Next month">›</button>
+      </div>
       <div id="splitWrap">
         <label class="lab" for="paidIn">Airbnb paid you this month <small>(your co-host share)</small></label>
         <input type="text" id="paidIn" inputmode="decimal">
@@ -305,10 +322,11 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
     <div class="acts">
       <button class="btn" id="print">Print / save PDF</button>
       <button class="btn ghost" id="copy">Copy as email</button>
+      <button class="btn small ghost" id="clearSampleTop" hidden>Clear sample / start mine</button>
       <span class="sp"></span>
-      <button class="btn small ghost" id="csvOut">Download CSV</button>
-      <button class="btn small ghost" id="ytdBtn">Year to date</button>
-      <button class="btn small ghost" id="allBtn">Print all owners</button>
+      <button class="btn small ghost" id="csvOut">Download CSV<span class="pro-tag" data-pro-tag>Pro</span></button>
+      <button class="btn small ghost" id="ytdBtn">Year to date<span class="pro-tag" data-pro-tag>Pro</span></button>
+      <button class="btn small ghost" id="allBtn">Print all owners<span class="pro-tag" data-pro-tag>Pro</span></button>
     </div>
     <div id="paperWrap"></div>
     <div id="checkWrap"></div>
@@ -319,25 +337,37 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
   <div class="wrap procols">
     <div>
       <h2>Pro is for co-hosts with more than one owner</h2>
-      <ul>
-        <li>Unlimited owners, each with their own terms, saved in this browser</li>
-        <li>Vrbo, Booking.com and direct bookings on the same statement</li>
-        <li>Print every owner's statement for the month in one go</li>
-        <li>Year-to-date statement per owner (handy at tax time)</li>
-        <li>Download the statement lines as CSV for your books</li>
-        <li>Your logo on top, and no "made with" line at the bottom</li>
-      </ul>
-      <p style="margin-top:12px">The free version does one owner's Airbnb listings, every month, with nothing held back on the numbers.</p>
+      <div class="tier-grid">
+        <div class="tier-card">
+          <b>Free forever</b>
+          <ul>
+            <li>1 owner, unlimited Airbnb listings</li>
+            <li>Monthly PDF / print &amp; email summary</li>
+            <li>Night-split stays &amp; split-payout check</li>
+            <li>Expenses &amp; local browser backup</li>
+          </ul>
+        </div>
+        <div class="tier-card">
+          <b>Pro unlocks</b>
+          <ul>
+            <li>Unlimited owners with saved terms</li>
+            <li>Vrbo, Booking.com &amp; direct bookings</li>
+            <li>Print all owners in one go &amp; YTD tax summary</li>
+            <li>CSV export, your logo &amp; no footer credit</li>
+          </ul>
+        </div>
+      </div>
     </div>
     <div class="buy">
       <div class="price" id="proPrice"></div>
       <div>a month. First month free, cancel any time.</div>
-      <a class="btn" id="buyLink" href="#" rel="noopener">Start your free month</a>
+      <a class="btn" id="buyLink" href="#" target="_blank" rel="noopener noreferrer">Start your free month</a>
+      <div class="trust-note">30-day refund guarantee · cancel anytime · nothing uploaded</div>
       <div id="proState"></div>
       <div id="proBuy">
         <label class="lab" for="proKey">Already paid, or got a code?</label>
         <div class="unl"><input type="text" id="proKey" placeholder="Email you paid with, or gift code" autocomplete="email"><button class="btn" id="proGo">Unlock</button></div>
-        <div id="proMsg" style="margin-top:6px"></div>
+        <div id="proMsg" aria-live="polite" style="margin-top:6px"></div>
       </div>
       <div id="logoWrap" hidden>
         <label class="lab" for="logo">Your logo <small>(PNG or JPG, shown on top)</small></label>
@@ -363,7 +393,7 @@ footer{padding:20px 0 40px;font-size:14.5px;color:var(--ink2)}
   <p><b>Know another co-host who still does owner statements by hand?</b> Send them the page. It works the same for them, and their owners' numbers stay on their computer.</p>
   <button class="btn small ghost" id="bShare">Copy a link to send them</button>
 </section>
-<footer class="wrap">Co-Host Statement · a small tool from <a href="https://samsbench.com/">samsbench.com</a> · not affiliated with Airbnb.<p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p></footer>
+<footer class="wrap">Co-Host Statement · <a href="https://samsbench.com/">All tools at samsbench.com</a> · not affiliated with Airbnb.<p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p></footer>
 
 <div id="bar" aria-live="polite"><span class="t" id="barT"></span><span class="a" id="barA"></span><a href="#paperWrap">See it</a></div>
 <div id="printArea"></div>
@@ -1010,6 +1040,9 @@ function sampleCSV(){
 }
 function sampleState(p){
   var a = newProfile(); a.owner = 'Dana Whitfield'; a.listings = ['Juniper Cabin']; a.pct = 20; a.cleanTo = 'cohost'; a.flow = 'owner';
+  if(p && p.months && p.months.length){
+    a.months[p.months[0]] = {expenses: [{what: 'Hot tub chemicals & filter', cents: 3850, by: 'cohost'}], income: [], exclude: {}, paid: ''};
+  }
   var b = newProfile(); b.owner = 'Marcus Lee'; b.listings = ['Harbor Loft']; b.pct = 18; b.cleanTo = 'owner'; b.flow = 'owner';
   return clean({profiles: [a, b], cur: a.id, biz: 'Pinecrest Hosting'});
 }
@@ -1053,8 +1086,18 @@ function renderControls(){
   if(DATA){
     $('month').innerHTML = DATA.months.slice().reverse().map(function(m){ return '<option value="' + m + '"' + (m === MONTH ? ' selected' : '') + '>' + CS.monthName(m) + '</option>'; }).join('');
     $('month').disabled = false;
-  } else { $('month').innerHTML = '<option>Load the CSV first</option>'; $('month').disabled = true; }
+    var mi = DATA.months.indexOf(MONTH);
+    $('monthPrev').disabled = mi <= 0;
+    $('monthNext').disabled = mi < 0 || mi >= DATA.months.length - 1;
+  } else {
+    $('month').innerHTML = '<option>Load the CSV first</option>';
+    $('month').disabled = true;
+    $('monthPrev').disabled = true;
+    $('monthNext').disabled = true;
+  }
   $('splitWrap').hidden = p.flow !== 'split';
+  $('paidIn').disabled = !DATA;
+  $('clearSampleTop').hidden = !DEMO;
   var m = DATA ? mx() : {expenses: [], income: [], exclude: {}, paid: ''};
   if(!$('exps').contains(document.activeElement)){
     $('exps').innerHTML = m.expenses.map(function(e, i){
@@ -1123,7 +1166,7 @@ function paperHTML(p, st, opts){
   h += '<tr><td>Gross earnings<span class="sub">' + (T.grossOther ? 'Airbnb ' + money(T.grossAirbnb) + ', other bookings ' + money(T.grossOther) + '; ' : '') + 'includes ' + money(T.clean) + ' guest cleaning fees</span></td><td class="v num">' + money(T.gross) + '</td></tr>';
   h += '<tr><td>Platform fees<span class="sub">Airbnb host service fee ' + money(T.feeAirbnb) + (T.fp ? ' (incl. Fast Pay ' + money(T.fp) + ')' : '') + (T.grossOther ? '; other platforms ' + money(T.feeOther) : '') + '</span></td><td class="v num">' + money(-(T.fee + T.fp)) + '</td></tr>';
   var pos = st.reimb.filter(function(r){ return r.net >= 0; }), neg = st.reimb.filter(function(r){ return r.net < 0; });
-  function rl(arr){ return arr.map(function(r){ return '<span class="sub">' + CS.dstr(r.row.date) + (r.row.details ? ' · ' + esc(r.row.details) : '') + ' · ' + money(r.net || r.row.net) + '</span>'; }).join(''); }
+  function rl(arr){ return arr.map(function(r){ var lo = opts.screen && r.key ? '<button class="lo" data-lo="' + esc(r.key) + '" title="Leave this line off the statement">leave off</button>' : ''; return '<span class="sub">' + CS.dstr(r.row.date) + (r.row.details ? ' · ' + esc(r.row.details) : '') + ' · ' + money(r.net || r.row.net) + lo + '</span>'; }).join(''); }
   function tot(arr){ return arr.reduce(function(s, r){ return s + r.net; }, 0); }
   if(pos.length) h += '<tr><td>Damage reimbursements from Airbnb' + rl(pos) + '</td><td class="v num">' + money(tot(pos)) + '</td></tr>';
   if(neg.length) h += '<tr><td>Resolution Center deductions' + rl(neg) + '</td><td class="v num">' + money(tot(neg)) + '</td></tr>';
@@ -1149,11 +1192,18 @@ function paperHTML(p, st, opts){
 }
 function settle(p, st){
   var T = st.T, who = esc(S.biz || 'the co-host'), owner = esc(p.owner || 'the owner'), bits = [];
-  var earned = (st.period === 'paid' ? 'Airbnb paid ' : 'Airbnb money for this month\'s bookings comes to ') + money(T.airbnbCash) + ' after its fees' + (T.reimb ? (T.reimb > 0 ? ', plus ' : ', less ') + money(Math.abs(T.reimb)) + ' reimbursements' : '') + (T.penalty ? ', less ' + money(-T.penalty) + ' cancellation fees' : '') + (T.taxPass ? ', plus ' + money(T.taxPass) + ' tax to remit' : '') + (T.taxHeld ? ', less ' + money(T.taxHeld) + ' withheld tax' : '');
+  var adjBits = [];
+  if(T.reimb) adjBits.push((T.reimb > 0 ? 'includes ' : 'after ') + money(Math.abs(T.reimb)) + (T.reimb > 0 ? ' in reimbursements' : ' in Resolution Center deductions'));
+  if(T.penalty) adjBits.push('after ' + money(Math.abs(T.penalty)) + ' in cancellation fees');
+  if(T.taxPass) adjBits.push('includes ' + money(T.taxPass) + ' tax to remit');
+  if(T.taxHeld) adjBits.push('after ' + money(T.taxHeld) + ' withheld tax');
+  var earned = (st.period === 'paid' ? 'Airbnb paid ' : 'Airbnb money for this month\'s bookings comes to ') + money(T.airbnbCash) + ' after its fees' + (adjBits.length ? ' (' + adjBits.join('; ') + ')' : '');
   if(p.flow === 'split') bits.push('Airbnb already sent ' + who + ' ' + money(T.cohostPaid) + ' as the co-host share of these bookings.');
   else if(p.flow === 'cohost') bits.push(earned + ', paid to ' + who + (T.taxPass ? ', including ' + money(T.taxPass) + ' occupancy tax that goes on to the owner to remit' : '') + '.');
   else bits.push(earned + ', paid to the owner.');
   if(T.manualToCohost) bits.push(who + ' received ' + money(T.manualToCohost) + ' from bookings outside Airbnb.');
+  var manOwner = (T.grossOther - T.feeOther) - T.manualToCohost;
+  if(manOwner > 0) bits.push('Other bookings (' + money(manOwner) + ' net) were paid to the owner.');
   bits.push(who + '\'s fees come to ' + money(T.cohostEarns) + (T.expCohost ? ', plus ' + money(T.expCohost) + ' in expenses ' + who + ' paid' : '') + '.');
   if(T.expOwner) bits.push('Expenses the owner paid directly (' + money(T.expOwner) + ') are in the owner\'s net but not in this amount.');
   var head = T.due > 0 ? owner + ' pays ' + who : T.due < 0 ? who + ' pays ' + owner : 'Nothing to settle this month';
@@ -1179,7 +1229,9 @@ function checkHTML(p, st){
 function renderPaper(){
   var p = prof();
   if(!DATA){
-    $('paperWrap').innerHTML = '<div class="paper"><div class="empty"><b>Your statement shows up here.</b>Load Airbnb\'s earnings CSV in step 1, or try the sample to see one.</div></div>';
+    $('paperWrap').innerHTML = '<div class="paper"><div class="empty"><b>Your statement shows up here.</b>Load Airbnb\'s earnings CSV in step 1, or see a finished statement in 2 seconds with realistic sample data.<div class="cta"><button type="button" class="btn" id="emptySample">Load realistic sample</button><button type="button" class="btn ghost" id="emptyUpload">Upload my Airbnb CSV</button></div></div></div>';
+    $('emptySample').onclick = function(){ load(sampleCSV(), true); };
+    $('emptyUpload').onclick = function(){ $('s1').scrollIntoView({behavior: 'smooth'}); $('file').click(); };
     $('checkWrap').innerHTML = ''; bar(null); return;
   }
   if(!p.listings.length){
@@ -1210,7 +1262,7 @@ function renderLoaded(){
   var free = p.listings.filter(function(l){ return !ownerOf(l).length; });
   if(!DEMO && free.length) h += '<div class="warnbox">Not on any owner yet: <b>' + esc(free.join(', ')) + '</b>. Tick each one under the right owner in step 2.</div>';
   if(p.unlisted) h += '<div class="warnbox">' + p.unlisted + ' line' + (p.unlisted === 1 ? ' has' : 's have') + ' no listing name, so ' + (p.unlisted === 1 ? 'it isn\'t' : 'they aren\'t') + ' on any statement.</div>';
-  if(DEMO) h += '<p style="font-size:14.5px">Made-up bookings for two owners. Your own owners and settings are untouched. <button class="btn small ghost" id="demoOff">Back to my data</button></p>';
+  if(DEMO) h += '<p style="font-size:14.5px">Made-up bookings for two owners. Your own owners and settings are untouched. <button class="btn small ghost" id="demoOff">Clear sample / start mine</button></p>';
   $('loadMsg').innerHTML = h;
   if($('demoOff')) $('demoOff').onclick = leaveDemo;
   if($('swapOrder')) $('swapOrder').onclick = function(){
@@ -1255,14 +1307,17 @@ $('copy').onclick = function(){
   var lines = ['Hi ' + (p.owner ? p.owner.split(' ')[0] : 'there') + ',', '', 'Here is the statement for ' + CS.monthName(MONTH) + ' (' + p.listings.join(', ') + ').', '',
     'Bookings: ' + T.stays + ' (' + T.nights + ' nights)',
     'Gross earnings: ' + money(T.gross),
-    'Airbnb fees: ' + money(-(T.fee + T.fp))];
+    (T.grossOther ? 'Platform fees: ' : 'Airbnb fees: ') + money(-(T.fee + T.fp))];
   if(T.reimb) lines.push('Reimbursements and deductions: ' + money(T.reimb));
+  if(T.penalty) lines.push('Host cancellation fees: ' + money(T.penalty));
   if(T.taxHeld) lines.push('Tax withheld by Airbnb: ' + money(-T.taxHeld));
   lines.push('Management fee (' + baseWords(p) + '): ' + money(-T.commission));
   if(T.cleanToCohost) lines.push('Cleaning fees (to pay the cleaners): ' + money(-T.cleanToCohost));
   if(T.flat) lines.push('Monthly fee: ' + money(-T.flat));
   st.expenses.forEach(function(e){ lines.push((e.what || 'Expense') + (e.by === 'owner' ? ' (you paid)' : '') + ': ' + money(-e.cents)); });
-  lines.push('Your net for the month: ' + money(T.ownerNet), '', unesc(s.head) + ': ' + money(Math.abs(T.due)), unesc(s.body), '', 'The full statement is attached.', '', S.biz || '');
+  lines.push('Your net for the month: ' + money(T.ownerNet), '', unesc(s.head) + ': ' + money(Math.abs(T.due)), unesc(s.body));
+  if(T.taxPass) lines.push('', 'Note: ' + money(T.taxPass) + ' in occupancy tax was paid out for you to remit to the tax office (not included in owner net).');
+  lines.push('', 'The full statement is attached.', '', S.biz || '');
   if(!isPro()) lines.push('', '(Statement made with Co-Host Statement: ' + SITE + '?via=email)');
   var text = lines.join('\n');
   function done(){ say('Copied. Paste it into your email.'); track('copy-email'); used(); }
@@ -1280,7 +1335,7 @@ $('csvOut').onclick = function(){
   if(!isPro()) return proGate('CSV download');
   var p = prof(); if(!ready(p)) return;
   var st = statementFor(p, MONTH), T = st.T;
-  function q(v){ v = String(v == null ? '' : v); if(/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function q(v){ v = String(v == null ? '' : v); if(/^[\s]*[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function n(c){ return (c / 100).toFixed(2); }
   var out = [['Month', 'Listing', 'Line', 'Confirmation code', 'Guest or description', 'Airbnb date', 'Start', 'End', 'Nights this month', 'Gross', 'Cleaning', 'Platform fees', 'Net', 'Fee base', 'Management fee'].map(q).join(',')];
   st.lines.concat(st.reimb).forEach(function(l){ out.push([MONTH, l.listing || '', l.manual ? 'other booking' : l.row.type || l.kind, l.code || '', l.guest || '', l.manual ? '' : iso(l.row.date), iso(l.start), iso(l.end), l.nightsIn || '', n(l.gross), n(l.clean), n(-(l.fee + l.fp)), n(l.net), n(l.base), n(l.commission)].map(q).join(',')); });
@@ -1290,9 +1345,9 @@ $('csvOut').onclick = function(){
     .concat(st.expenses.map(function(e){ return [(e.what || 'Expense') + (e.by === 'owner' ? ' (owner paid)' : ' (co-host paid)'), -e.cents]; }))
     .concat([['Owner net', T.ownerNet], [T.due >= 0 ? 'Owner pays co-host' : 'Co-host pays owner', Math.abs(T.due)]])
     .forEach(function(r){ out.push([MONTH, r[0], n(r[1])].map(q).join(',')); });
-  var blob = new Blob([out.join('\r\n') + '\r\n'], {type: 'text/csv'}), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'statement-' + (p.owner || 'owner').replace(/[^A-Za-z0-9]+/g, '-') + '-' + MONTH + '.csv';
-  document.body.appendChild(a); a.click(); a.remove(); track('csv-export'); used();
+  var blob = new Blob(['\ufeff' + out.join('\r\n') + '\r\n'], {type: 'text/csv;charset=utf-8'}), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'statement-' + (p.owner || 'owner').replace(/[^A-Za-z0-9]+/g, '-') + '-' + MONTH + '.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000); track('csv-export'); used();
 };
 $('ytdBtn').onclick = function(){
   if(!isPro()) return proGate('Year to date');
@@ -1328,16 +1383,19 @@ $('allBtn').onclick = function(){
 /* ---------- inputs ---------- */
 $('pick').onclick = function(){ $('file').click(); };
 $('heroLoad').onclick = function(){ $('s1').scrollIntoView({behavior: 'smooth'}); $('file').click(); };
-$('heroSample').onclick = function(){
+function startSample(){
   load(sampleCSV(), true);
   if(window.innerWidth < 980) $('paperWrap').scrollIntoView({behavior: 'smooth'});
-};
+}
+$('heroSample').onclick = startSample;
+$('dropSample').onclick = startSample;
+$('clearSampleTop').onclick = leaveDemo;
 $('file').onchange = function(){ readFile(this.files[0]); this.value = ''; };
 var dz = $('drop');
 ['dragenter', 'dragover'].forEach(function(t){ dz.addEventListener(t, function(e){ e.preventDefault(); dz.classList.add('over'); }); });
 ['dragleave', 'drop'].forEach(function(t){ dz.addEventListener(t, function(e){ e.preventDefault(); dz.classList.remove('over'); }); });
 dz.addEventListener('drop', function(e){ var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; readFile(f); });
-$('pasteGo').onclick = function(){ var t = $('paste').value; if(t.trim()) load(t, false); };
+$('pasteGo').onclick = function(){ var t = $('paste').value; if(t.trim()) load(t, false); else { $('loadMsg').innerHTML = '<p class="err">Paste your Airbnb CSV text in the box first.</p>'; $('paste').focus(); } };
 $('prof').onchange = function(){ S.cur = this.value; save(); MONTH = DATA && DATA.months.indexOf(MONTH) >= 0 ? MONTH : pickMonth(); renderAll(); };
 $('profNew').onclick = function(){
   if(S.profiles.length >= 1 && !isPro() && !DEMO) return proGate('More than one owner');
@@ -1363,7 +1421,9 @@ $('lst').addEventListener('change', function(e){
   save(); renderAll();
 });
 $('month').onchange = function(){ MONTH = this.value; renderAll(); };
-$('paidIn').oninput = function(){ var m = mx(); m.paid = this.value.trim() === '' ? '' : Math.abs(moneyIn(this.value)); save(); renderPaper(); };
+$('monthPrev').onclick = function(){ if(!DATA) return; var i = DATA.months.indexOf(MONTH); if(i > 0){ MONTH = DATA.months[i - 1]; renderAll(); } };
+$('monthNext').onclick = function(){ if(!DATA) return; var i = DATA.months.indexOf(MONTH); if(i >= 0 && i < DATA.months.length - 1){ MONTH = DATA.months[i + 1]; renderAll(); } };
+$('paidIn').oninput = function(){ if(!DATA) return; var m = mx(); m.paid = this.value.trim() === '' ? '' : Math.abs(moneyIn(this.value)); save(); renderPaper(); };
 function listOn(boxId, field, toCents){
   $(boxId).addEventListener('input', function(e){
     var row = e.target.closest('[data-i]'); if(!row) return; var it = mx()[field][+row.getAttribute('data-i')]; if(!it) return;
@@ -1395,10 +1455,10 @@ document.addEventListener('click', function(e){
   if(back){ delete mx().exclude[back]; save(); renderPaper(); }
 });
 $('bkOut').onclick = function(){
-  if(DEMO) return say('This is the sample. Go back to your data first.');
-  var blob = new Blob([JSON.stringify({app: 'cohost-statement', v: 1, saved: new Date().toISOString(), state: REAL}, null, 1)], {type: 'application/json'}), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'cohost-statement-settings-' + new Date().toISOString().slice(0, 10) + '.json';
-  document.body.appendChild(a); a.click(); a.remove(); say('Settings downloaded. Load them on any computer.');
+  if(DEMO) return say('This is the sample. Clear sample first to back up your own settings.');
+  var blob = new Blob([JSON.stringify({app: 'cohost-statement', v: 1, saved: new Date().toISOString(), state: REAL}, null, 1)], {type: 'application/json'}), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'cohost-statement-settings-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000); say('Settings downloaded. Load them on any computer.');
 };
 $('bkIn').onclick = function(){ $('bkFile').click(); };
 $('bkFile').onchange = function(){
@@ -1423,6 +1483,7 @@ function renderPro(){
   $('proPrice').textContent = PRICE;
   $('logoWrap').hidden = !isPro();
   ['csvOut', 'ytdBtn', 'allBtn'].forEach(function(id){ $(id).title = isPro() ? '' : 'Pro'; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-pro-tag]'), function(el){ el.hidden = isPro(); });
   if(isPro()){
     $('proBuy').hidden = true; $('buyLink').hidden = true;
     $('proState').innerHTML = '<p class="ok">Pro is on in this browser' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + '. Thank you.</p><p>On another computer, enter the same email or code.</p>';
@@ -1432,8 +1493,11 @@ function renderPro(){
   }
 }
 $('buyLink').addEventListener('click', function(e){
-  // the page is about to leave: send buy-click now instead of through the 700 ms queue
   if(skip() || !(window.goatcounter && window.goatcounter.count)) return;
+  if(this.target === '_blank'){
+    names('buy-click').forEach(function(n, i){ setTimeout(function(){ try{ window.goatcounter.count({path: n, title: n, event: true}); }catch(x){} }, i * 260); });
+    return;
+  }
   e.preventDefault(); var href = this.href;
   names('buy-click').forEach(function(n, i){ setTimeout(function(){ try{ window.goatcounter.count({path: n, title: n, event: true}); }catch(x){} }, i * 260); });
   setTimeout(function(){ location.href = href; }, 650);
@@ -1447,24 +1511,26 @@ var unlocking = false;
 function unlock(){
   var v = $('proKey').value.trim(), msg = $('proMsg');
   if(unlocking) return;
-  if(!v){ msg.innerHTML = '<span class="err">Type the email you paid with, or your gift code.</span>'; return; }
+  if(!v){ msg.innerHTML = '<span class="err">Type the email you paid with, or your gift code.</span>'; $('proKey').focus(); return; }
   if(v.indexOf('@') < 0){
     if(!window.crypto || !crypto.subtle){ msg.innerHTML = '<span class="err">This browser can\'t check codes. Try another browser.</span>'; return; }
+    unlocking = true; $('proGo').disabled = true; msg.textContent = 'Checking…';
     sha256hex(v.toUpperCase().replace(/\s+/g, '')).then(function(hx){ return giftAsk(hx).then(function(){ return hx; }); }).then(function(hx){
+      unlocking = false; $('proGo').disabled = false;
       if(GIFT.indexOf(hx) >= 0){ PRO = {gift: hx.slice(0, 12)}; lsSet(PROKEY, PRO); track('pro-gift'); track('gift-' + hx.slice(0, 8)); msg.textContent = ''; renderAll(); say('Pro unlocked. Enjoy!'); }
       else msg.innerHTML = '<span class="err">That code didn\'t match. Check the email it came in, or use the email you paid with.</span>';
-    }).catch(function(){ msg.innerHTML = '<span class="err">Couldn\'t check the code right now. That says nothing about your code: try again in a few minutes.</span>'; });
+    }).catch(function(){ unlocking = false; $('proGo').disabled = false; msg.innerHTML = '<span class="err">Couldn\'t check the code right now. That says nothing about your code: try again in a few minutes.</span>'; });
     return;
   }
-  unlocking = true; msg.textContent = 'Checking…';
+  unlocking = true; $('proGo').disabled = true; msg.textContent = 'Checking…';
   fetch(VERIFY_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({app: APP_KEY, email: v})})
     .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(j){
-      unlocking = false;
+      unlocking = false; $('proGo').disabled = false;
       if(j && j.ok && j.valid){ PRO = {email: v.toLowerCase(), checked: Date.now()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
       else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No Pro plan found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
       else throw new Error('bad reply');
-    }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker. Check your connection and try again.</span>'; });
+    }).catch(function(){ unlocking = false; $('proGo').disabled = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker. Check your connection and try again.</span>'; });
 }
 $('proGo').onclick = unlock;
 $('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
