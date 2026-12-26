@@ -976,7 +976,7 @@ function clean(S){
 }
 var REAL = clean(lsGet(KEY, null)), S = REAL;
 var PRO = lsGet(PROKEY, null);
-var DATA = null, DEMO = false, MONTH = '', CUR = '';
+var DATA = null, DEMO = false, MONTH = '', CUR = '', RAW_CSV = '';
 var SAVEWARN = false;
 var SYNC = null;
 function save(){ if(DEMO || (SYNC && !SYNC.ok())) return; var kept = lsSet(KEY, S); if(SYNC) SYNC.saved(); if(!kept && !SAVEWARN){ SAVEWARN = true; say('This browser won\'t save your settings (storage full or private mode). Use "Download settings" to keep them.'); } }
@@ -1009,7 +1009,7 @@ function load(text, demo){
   if(!p.ok){ $('loadMsg').innerHTML = '<p class="err">' + esc(p.error) + '</p>'; track('csv-error'); return false; }
   if(demo){ DEMO = true; S = sampleState(p); }
   else {
-    DEMO = false; S = REAL; S.order = p.order;
+    DEMO = false; S = REAL; S.order = p.order; RAW_CSV = text;
     if(!lsSet(CSVKEY, text)){ try{ localStorage.removeItem(CSVKEY); }catch(e){} say('This file is too big to keep in the browser. It works now; load it again next visit.'); }
     // one listing, nobody set up yet: give it to the first owner. Otherwise never re-assign listings by ourselves.
     if(p.listings.length === 1 && S.profiles.every(function(x){ return !x.listings.length; })) prof().listings = p.listings.slice();
@@ -1039,8 +1039,8 @@ function readFile(f){
   r.readAsText(f);
 }
 function leaveDemo(){
-  DEMO = false; S = REAL; DATA = null; MONTH = '';
-  var saved = lsGet(CSVKEY, ''); if(saved){ var p = CS.parse(saved, S.order); if(p.ok){ DATA = p; MONTH = pickMonth(); } }
+  DEMO = false; S = REAL; DATA = null; MONTH = ''; RAW_CSV = '';
+  var saved = lsGet(CSVKEY, ''); if(saved){ var p = CS.parse(saved, S.order); if(p.ok){ DATA = p; RAW_CSV = saved; MONTH = pickMonth(); } }
   $('loadMsg').innerHTML = ''; renderAll();
 }
 
@@ -1266,11 +1266,11 @@ function renderPaper(){
     $('paperWrap').innerHTML = '<div class="paper"><div class="empty"><b>Your statement shows up here.</b>Load Airbnb\'s earnings CSV in step 1, or see a finished statement in 2 seconds with realistic sample data.<div class="cta"><button type="button" class="btn" id="emptySample">Load realistic sample</button><button type="button" class="btn ghost" id="emptyUpload">Upload my Airbnb CSV</button></div></div></div>';
     $('emptySample').onclick = function(){ load(sampleCSV(), true); };
     $('emptyUpload').onclick = function(){ $('s1').scrollIntoView({behavior: 'smooth'}); $('file').click(); };
-    $('checkWrap').innerHTML = ''; bar(null); return;
+    $('checkWrap').innerHTML = ''; $('exclWrap').innerHTML = ''; $('paidHint').textContent = ''; bar(null); return;
   }
   if(!p.listings.length){
     $('paperWrap').innerHTML = '<div class="paper"><div class="empty"><b>Tick ' + esc(p.owner || 'this owner') + '\'s listings.</b>In step 2, under "This owner\'s listings". Only those listings go on this owner\'s statement.</div></div>';
-    $('checkWrap').innerHTML = ''; bar(null); return;
+    $('checkWrap').innerHTML = ''; $('exclWrap').innerHTML = ''; $('paidHint').textContent = ''; bar(null); return;
   }
   var st = statementFor(p, MONTH);
   $('paperWrap').innerHTML = paperHTML(p, st, {demo: DEMO, screen: true});
@@ -1300,7 +1300,7 @@ function renderLoaded(){
   $('loadMsg').innerHTML = h;
   if($('demoOff')) $('demoOff').onclick = leaveDemo;
   if($('swapOrder')) $('swapOrder').onclick = function(){
-    var text = lsGet(CSVKEY, ''); if(!text) return say('Load the file again to switch.');
+    var text = RAW_CSV || lsGet(CSVKEY, ''); if(!text) return say('Load the file again to switch.');
     var other = p.order === 'dmy' ? 'mdy' : 'dmy', np = CS.parse(text, other);
     if(!np.ok || !np.months.length || np.rows.length < p.rows.length){ say('Those dates don\'t work the other way round.'); return; }
     S.order = other; save(); DATA = np; MONTH = ''; MONTH = pickMonth(); renderAll();
@@ -1470,8 +1470,9 @@ function listOn(boxId, field, toCents){
   });
   $(boxId).addEventListener('change', function(e){ if(e.target.getAttribute('data-k') === 'by'){ var row = e.target.closest('[data-i]'); var it = mx()[field][+row.getAttribute('data-i')]; if(it){ it.by = e.target.value; save(); renderPaper(); } } });
   $(boxId).addEventListener('click', function(e){
-    if(e.target.getAttribute('data-k') !== 'x') return; var row = e.target.closest('[data-i]');
-    mx()[field].splice(+row.getAttribute('data-i'), 1); save(); e.target.blur(); renderControls(); renderPaper();
+    var btn = e.target.closest && e.target.closest('[data-k="x"]'); if(!btn) return;
+    var row = btn.closest('[data-i]'); if(!row) return;
+    mx()[field].splice(+row.getAttribute('data-i'), 1); save(); btn.blur(); renderControls(); renderPaper();
   });
 }
 listOn('exps', 'expenses', {amt: 'cents'});
@@ -1484,9 +1485,11 @@ $('incAdd').onclick = function(){
   var ins = $('incs').querySelectorAll('input[data-k=what]'); if(ins.length) ins[ins.length - 1].focus();
 };
 document.addEventListener('click', function(e){
-  var lo = e.target.getAttribute && e.target.getAttribute('data-lo'), back = e.target.getAttribute && e.target.getAttribute('data-back');
-  if(lo){ mx().exclude[lo] = 1; save(); renderPaper(); }
-  if(back){ delete mx().exclude[back]; save(); renderPaper(); }
+  var loEl = e.target.closest && e.target.closest('[data-lo]'), backEl = e.target.closest && e.target.closest('[data-back]');
+  if(!loEl && !backEl) return;
+  if(!DATA || !MONTH) return;
+  if(loEl){ mx().exclude[loEl.getAttribute('data-lo')] = 1; save(); renderPaper(); }
+  if(backEl){ delete mx().exclude[backEl.getAttribute('data-back')]; save(); renderPaper(); }
 });
 $('bkOut').onclick = function(){
   if(DEMO) return say('This is the sample. Clear sample first to back up your own settings.');
@@ -1558,13 +1561,13 @@ function unlock(){
   }
   unlocking = true; $('proGo').disabled = true; msg.textContent = 'Checking…';
   fetch(VERIFY_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({app: APP_KEY, email: v})})
-    .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function(r){ if(r.status === 429){ var er = new Error('rate'); er.rate = true; throw er; } if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(j){
       unlocking = false; $('proGo').disabled = false;
       if(j && j.ok && j.valid){ PRO = {email: v.toLowerCase(), checked: Date.now()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
       else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No Pro plan found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
       else throw new Error('bad reply');
-    }).catch(function(){ unlocking = false; $('proGo').disabled = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker. Check your connection and try again.</span>'; });
+    }).catch(function(err){ unlocking = false; $('proGo').disabled = false; msg.innerHTML = '<span class="err">' + (err && err.rate ? 'Too many checks in a short time. Wait a minute and try again.' : 'Couldn\'t reach the checker. Check your connection and try again.') + '</span>'; });
 }
 $('proGo').onclick = unlock;
 $('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
@@ -1639,7 +1642,7 @@ function tabSync(o){
 var CSVSEEN = '';   // file + date order DATA was read from
 function readCSV(){
   var saved = lsGet(CSVKEY, ''), tag = (REAL.order || '') + '|' + saved; if(!saved || tag === CSVSEEN) return;
-  var p = CS.parse(saved, REAL.order); if(p.ok){ DATA = p; CSVSEEN = tag; MONTH = pickMonth(); }
+  var p = CS.parse(saved, REAL.order); if(p.ok){ DATA = p; RAW_CSV = saved; CSVSEEN = tag; MONTH = pickMonth(); }
 }
 readCSV();
 /* u-return: their CSV was saved in this browser on an earlier day (before 12-06 there was no cos.uday: those browsers start counting from today) */
